@@ -1,0 +1,280 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+	@apply antialiased;
+}
+
+html {
+	@apply scroll-smooth;
+}
+
+@layer base {
+	.highlight {
+		@apply text-luxury-teal font-semibold;
+	}
+
+	.gradient-text {
+		@apply bg-gradient-to-r from-luxury-teal bg-clip-text text-transparent;
+	}
+
+	.cta-button {
+		@apply bg-gradient-teal text-white font-bold py-4 px-8 rounded-md shadow-teal transition-all duration-300 transform hover:scale-[1.02] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-luxury-teal focus:ring-opacity-50 relative overflow-hidden;
+	}
+
+	.cta-button::before {
+		@apply content-[''] absolute inset-0 bg-white/20 opacity-0 transition-opacity duration-300;
+	}
+
+	.cta-button:hover::before {
+		@apply opacity-100;
+	}
+
+	.section-container {
+		@apply container mx-auto px-4 py-16 md:py-24;
+	}
+
+	.card-hover {
+		@apply transition-all duration-300 hover:shadow-elegant hover:scale-[1.01] border border-luxury-teal/40;
+	}
+
+	.animate-fade-in {
+		@apply opacity-0;
+	}
+
+	.animate-slide-up {
+		@apply opacity-0 translate-y-4;
+	}
+
+	/* Decorative elements */
+	.elegant-border {
+		@apply border-subtle-gold border-2 p-0.5;
+		position: relative;
+		overflow: hidden;
+	}
+
+	.elegant-border::after {
+		content: "";
+		position: absolute;
+		top: 0;
+		left: -100%;
+		width: 100%;
+		height: 100%;
+		background: linear-gradient(
+			90deg,
+			transparent,
+			rgba(217, 176, 140, 0.2),
+			transparent
+		);
+		animation: shimmer 2s infinite;
+	}
+
+	/* Interactive elements */
+	.reveal-line {
+		position: relative;
+		display: inline-block;
+	}
+
+	.reveal-line::after {
+		content: "";
+		position: absolute;
+		bottom: -4px;
+		left: 0;
+		width: 100%;
+		height: 2px;
+		background-color: themes("colors.luxury-teal");
+		transform: scaleX(0);
+		transition: transform 0.3s ease;
+		transform-origin: left;
+	}
+
+	.reveal-line:hover::after {
+		transform: scaleX(1);
+	}
+
+	/* Title decorations */
+	.fancy-title {
+		@apply relative inline-block font-playfair;
+	}
+
+	.fancy-title::before {
+		content: "";
+		@apply absolute -bottom-2 left-0 w-16 h-1 bg-subtle-gold;
+	}
+
+	.fancy-title::after {
+		content: "";
+		@apply absolute -bottom-2 left-0 w-8 h-1 bg-luxury-teal;
+	}
+
+	/* Card styles */
+	.luxury-card {
+		@apply bg-gray-800/80 rounded-lg border border-luxury-teal/30 shadow-elegant hover:shadow-teal transition-all duration-300 overflow-hidden;
+	}
+
+	.luxury-card-header {
+		@apply bg-gradient-to-r from-deep-blue to-rich-navy text-white p-4 relative overflow-hidden;
+	}
+
+	.luxury-card-header::before {
+		content: "";
+		@apply absolute top-0 right-0 w-32 h-32 bg-luxury-teal/10 rounded-full -mr-16 -mt-16;
+	}
+
+	/* Custom bullet points */
+	.custom-bullet {
+		@apply relative pl-6;
+	}
+
+	.custom-bullet::before {
+		content: "";
+		@apply absolute left-0 top-1/2 -translate-y-1/2 w-2 h-2 bg-luxury-teal rounded-sm rotate-45;
+	}
+
+	/* Dot pattern backgrounds */
+	.dot-pattern {
+		background-image: radial-gradient(#d9b08c 1px, transparent 1px);
+		background-size: 20px 20px;
+	}
+
+	/* Button with ripple */
+	.ripple-button {
+		@apply relative overflow-hidden;
+	}
+
+	.ripple-button span {
+		position: absolute;
+		border-radius: 50%;
+		background-color: rgba(255, 255, 255, 0.4);
+		transform: scale(0);
+		animation: ripple 0.6s linear;
+	}
+
+	/* Enhanced neon text effect for better contrast */
+	.neon-text {
+		text-shadow:
+			0 0 5px rgba(44, 166, 164, 0.8),
+			0 0 10px rgba(44, 166, 164, 0.6),
+			0 0 15px rgba(44, 166, 164, 0.4);
+		@apply text-white;
+	}
+
+	/* Neon effects */
+	.neon-border {
+		box-shadow:
+			0 0 5px rgba(44, 166, 164, 0.8),
+			0 0 10px rgba(44, 166, 164, 0.4);
+	}
+
+	.neon-border::before {
+		content: "";
+		position: absolute;
+		top: -2px;
+		left: -2px;
+		right: -2px;
+		bottom: -2px;
+		background: transparent;
+		border-radius: inherit;
+		box-shadow:
+			0 0 8px rgba(44, 166, 164, 0.5),
+			inset 0 0 8px rgba(44, 166, 164, 0.5);
+		opacity: 0;
+		z-index: -1;
+		transition: opacity 0.3s ease;
+	}
+
+	.neon-border:hover::before {
+		opacity: 1;
+	}
+
+	.neon-pulse {
+		animation: neon-pulse 2s infinite alternate;
+	}
+
+	/* Tech patterns */
+	.circuit-pattern {
+		background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10 10h10v10H10zM30 10h10v10H30zM10 30h10v10H10zM30 30h10v10H30zM20 20h10v10H20zM40 20h10v10H40z' fill='%232CA6A4' fill-opacity='0.1'/%3E%3C/svg%3E");
+	}
+
+	.tech-scan-line::after {
+		content: "";
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 1px;
+		background: linear-gradient(
+			90deg,
+			transparent,
+			rgba(44, 166, 164, 0.8),
+			transparent
+		);
+		animation: tech-scan 2s infinite linear;
+		box-shadow: 0 0 5px rgba(44, 166, 164, 0.5);
+		z-index: 1;
+	}
+
+	.pattern-lines {
+		background-image: linear-gradient(
+				rgba(44, 166, 164, 0.1) 1px,
+				transparent 1px
+			),
+			linear-gradient(
+				to right,
+				rgba(44, 166, 164, 0.1) 1px,
+				transparent 1px
+			);
+		background-size: 20px 20px;
+	}
+
+	.data-stream::after {
+		content: "010101101011000111010010110101";
+		position: absolute;
+		font-family: monospace;
+		font-size: 8px;
+		color: rgba(44, 166, 164, 0.2);
+		white-space: nowrap;
+		top: 0;
+		left: 0;
+		transform: rotate(45deg) translateX(-50%);
+	}
+
+	@keyframes tech-scan {
+		0% {
+			background-position: -100% 0;
+		}
+		100% {
+			background-position: 200% 0;
+		}
+	}
+
+	@keyframes neon-pulse {
+		0% {
+			box-shadow:
+				0 0 5px 2px rgba(44, 166, 164, 0.5),
+				0 0 10px 4px rgba(44, 166, 164, 0.3);
+		}
+		100% {
+			box-shadow:
+				0 0 10px 3px rgba(44, 166, 164, 0.7),
+				0 0 20px 6px rgba(44, 166, 164, 0.5);
+		}
+	}
+
+	.bg-gradient-teal {
+		background-image: linear-gradient(135deg, #1a7f7d 0%, #2ca6a4 100%);
+	}
+
+	.bg-gradient-gold {
+		background-image: linear-gradient(135deg, #c69c6d 0%, #d9b08c 100%);
+	}
+
+	.shadow-teal {
+		box-shadow: 0 4px 14px 0 rgba(44, 166, 164, 0.39);
+	}
+
+	.shadow-elegant {
+		box-shadow: 0 10px 30px -10px rgba(10, 35, 66, 0.15);
+	}
+}

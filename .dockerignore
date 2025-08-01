@@ -1,0 +1,39 @@
+# Node.js
+node_modules
+npm-debug.log
+yarn-error.log
+yarn-debug.log
+.pnpm-debug.log
+.npm
+
+# Build artifacts
+dist
+build
+*.tsbuildinfo
+
+# Environment variables
+.env.local
+.env.development
+.env.test
+.env.production
+
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# Docker
+Dockerfile
+docker-compose.yml
+docker-compose.*.yml
+
+# Miscellaneous
+.DS_Store
+*.log
+*.swp
+.idea
+.vscode
+coverage
+.nyc_output
+README.md
+LICENSE
