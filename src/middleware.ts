@@ -15,7 +15,7 @@ export async function middleware(request: NextRequest) {
 	const idToken = request.cookies.get("idToken")?.value;
 
 	if (!accessToken || !idToken) {
-		return NextResponse.redirect(new URL("/login", request.url));
+		return NextResponse.next();
 	}
 
 	try {
@@ -84,3 +84,4 @@ export const config = {
 		"/settings/:path*",
 	],
 };
+
