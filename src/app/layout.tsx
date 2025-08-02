@@ -53,7 +53,12 @@ export default function RootLayout({
 
 				<title>Metodo Alfa IA</title>
 			</head>
-			<body className={`antialiased`}>{children}</body>
+			<body
+				className={`antialiased bg-gradient-to-br from-purple-800 to-purple-900`}
+			>
+				{children}
+			</body>
 		</html>
 	);
 }
+

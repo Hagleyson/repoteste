@@ -12,15 +12,15 @@ html {
 
 @layer base {
 	.highlight {
-		@apply text-luxury-teal font-semibold;
+		@apply text-luxury-purple font-semibold;
 	}
 
 	.gradient-text {
-		@apply bg-gradient-to-r from-luxury-teal bg-clip-text text-transparent;
+		@apply bg-gradient-to-r from-purple-500 via-fuchsia-600 to-indigo-400 bg-clip-text text-transparent;
 	}
 
 	.cta-button {
-		@apply bg-gradient-teal text-white font-bold py-4 px-8 rounded-md shadow-teal transition-all duration-300 transform hover:scale-[1.02] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-luxury-teal focus:ring-opacity-50 relative overflow-hidden;
+		@apply bg-gradient-purple text-white font-bold py-4 px-8 rounded-md shadow-teal transition-all duration-300 transform hover:scale-[1.02] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-luxury-teal focus:ring-opacity-50 relative overflow-hidden;
 	}
 
 	.cta-button::before {
@@ -105,7 +105,7 @@ html {
 
 	.fancy-title::after {
 		content: "";
-		@apply absolute -bottom-2 left-0 w-8 h-1 bg-luxury-teal;
+		@apply absolute -bottom-2 left-0 w-8 h-1 bg-luxury-purple;
 	}
 
 	/* Card styles */
@@ -119,7 +119,7 @@ html {
 
 	.luxury-card-header::before {
 		content: "";
-		@apply absolute top-0 right-0 w-32 h-32 bg-luxury-teal/10 rounded-full -mr-16 -mt-16;
+		@apply absolute top-0 right-0 w-32 h-32 bg-luxury-purple/10 rounded-full -mr-16 -mt-16;
 	}
 
 	/* Custom bullet points */
@@ -129,7 +129,7 @@ html {
 
 	.custom-bullet::before {
 		content: "";
-		@apply absolute left-0 top-1/2 -translate-y-1/2 w-2 h-2 bg-luxury-teal rounded-sm rotate-45;
+		@apply absolute left-0 top-1/2 -translate-y-1/2 w-2 h-2 bg-luxury-purple rounded-sm rotate-45;
 	}
 
 	/* Dot pattern backgrounds */
@@ -154,34 +154,23 @@ html {
 	/* Enhanced neon text effect for better contrast */
 	.neon-text {
 		text-shadow:
-			0 0 5px rgba(44, 166, 164, 0.8),
-			0 0 10px rgba(44, 166, 164, 0.6),
-			0 0 15px rgba(44, 166, 164, 0.4);
+			0 0 5px rgba(176, 38, 255, 0.8),
+			0 0 10px rgba(176, 38, 255, 0.6),
+			0 0 15px rgba(176, 38, 255, 0.4);
 		@apply text-white;
 	}
 
 	/* Neon effects */
 	.neon-border {
 		box-shadow:
-			0 0 5px rgba(44, 166, 164, 0.8),
-			0 0 10px rgba(44, 166, 164, 0.4);
+			0 0 5px rgba(176, 38, 255, 0.8),
+			0 0 10px rgba(176, 38, 255, 0.4);
 	}
 
 	.neon-border::before {
-		content: "";
-		position: absolute;
-		top: -2px;
-		left: -2px;
-		right: -2px;
-		bottom: -2px;
-		background: transparent;
-		border-radius: inherit;
 		box-shadow:
-			0 0 8px rgba(44, 166, 164, 0.5),
-			inset 0 0 8px rgba(44, 166, 164, 0.5);
-		opacity: 0;
-		z-index: -1;
-		transition: opacity 0.3s ease;
+			0 0 8px rgba(176, 38, 255, 0.5),
+			inset 0 0 8px rgba(176, 38, 255, 0.5);
 	}
 
 	.neon-border:hover::before {
@@ -252,22 +241,30 @@ html {
 	@keyframes neon-pulse {
 		0% {
 			box-shadow:
-				0 0 5px 2px rgba(44, 166, 164, 0.5),
-				0 0 10px 4px rgba(44, 166, 164, 0.3);
+				0 0 5px 2px rgba(176, 38, 255, 0.5),
+				0 0 10px 4px rgba(176, 38, 255, 0.3);
 		}
 		100% {
 			box-shadow:
-				0 0 10px 3px rgba(44, 166, 164, 0.7),
-				0 0 20px 6px rgba(44, 166, 164, 0.5);
+				0 0 10px 3px rgba(176, 38, 255, 0.7),
+				0 0 20px 6px rgba(176, 38, 255, 0.5);
 		}
 	}
 
-	.bg-gradient-teal {
+	.bg-gradient-purple {
 		background-image: linear-gradient(135deg, #1a7f7d 0%, #2ca6a4 100%);
 	}
 
 	.bg-gradient-gold {
 		background-image: linear-gradient(135deg, #c69c6d 0%, #d9b08c 100%);
+	}
+
+	.bg-gradient-purple {
+		background-image: linear-gradient(135deg, #6d28d9 0%, #c084fc 100%);
+	}
+
+	.shadow-purple {
+		box-shadow: 0 4px 14px 0 rgba(176, 38, 255, 0.39);
 	}
 
 	.shadow-teal {
@@ -278,3 +275,4 @@ html {
 		box-shadow: 0 10px 30px -10px rgba(10, 35, 66, 0.15);
 	}
 }
+

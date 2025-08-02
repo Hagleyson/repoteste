@@ -56,6 +56,9 @@ module.exports = async () => {
 			ignoreDuringBuilds: true,
 		},
 		env,
+		experimental: {
+			turbo: false,
+		},
 	};
 };
 

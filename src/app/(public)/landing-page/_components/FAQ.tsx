@@ -18,13 +18,13 @@ const FAQItem: React.FC<FAQItemProps> = ({ question, answer }) => {
 				<span>{question}</span>
 				<span className="ml-2">
 					{isOpen ? (
-						<Minus size={18} className="text-primary" />
+						<Minus size={18} className="text-white" />
 					) : (
-						<Plus size={18} className="text-primary" />
+						<Plus size={18} className="text-white" />
 					)}
 				</span>
 			</button>
-			{isOpen && <p className="mt-2 text-gray-600">{answer}</p>}
+			{isOpen && <p className="mt-2 text-white">{answer}</p>}
 		</div>
 	);
 };
@@ -65,3 +65,4 @@ const FAQ: React.FC = () => {
 };
 
 export default FAQ;
+

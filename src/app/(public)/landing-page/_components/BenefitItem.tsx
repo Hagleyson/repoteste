@@ -12,7 +12,7 @@ const BenefitItem: React.FC<BenefitItemProps> = ({ title, description }) => {
 			<div className="flex items-start">
 				{/* Teal square with check icon */}
 				<div className="flex-shrink-0 mr-3">
-					<div className="bg-luxury-teal w-10 h-10 rounded-md flex items-center justify-center shadow-[0_0_10px_rgba(44,166,164,0.5)]">
+					<div className="bg-luxury-purple w-10 h-10 rounded-md flex items-center justify-center shadow-[0_0_10px_rgba(44,166,164,0.5)]">
 						<Check
 							size={22}
 							className="text-white"
@@ -39,3 +39,4 @@ const BenefitItem: React.FC<BenefitItemProps> = ({ title, description }) => {
 };
 
 export default BenefitItem;
+

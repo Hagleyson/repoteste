@@ -16,13 +16,18 @@ export default {
 				background: "var(--background)",
 				foreground: "var(--foreground)",
 				"luxury-teal": "#2CA6A4",
+				"luxury-purple": "#8B5CF6",
 			},
 			animation: {
 				"spin-slow": "spin 20s linear infinite",
 			},
 			backgroundImage: {
-				"gradient-teal":
-					"linear-gradient(135deg, #1A7F7D 0%, #2CA6A4 100%)",
+				"gradient-purple":
+					"linear-gradient(135deg, #6D28D9 0%, #C084FC 100%)",
+			},
+			boxShadow: {
+				"neon-purple":
+					"0 0 10px rgba(176, 38, 255, 0.6), 0 0 20px rgba(176, 38, 255, 0.4)",
 			},
 		},
 	},
@@ -32,3 +37,4 @@ export default {
 	},
 	darkMode: ["selector", '[data-theme="dark"]'],
 } satisfies Config;
+

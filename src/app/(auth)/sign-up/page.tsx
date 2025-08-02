@@ -10,10 +10,10 @@ export default function SignUpPage() {
 	const emailFromParams = searchParams.get("email");
 
 	return (
-		<div className="mt-10 flex items-center flex-col justify-center h-screen">
+		<div className="mt-[2rem] flex items-center flex-col justify-center h-screen ">
 			<SignUpForm emailFromParams={emailFromParams} />
 
-			<div className="flex items-center">
+			<div className="flex items-center w-full">
 				<span className="text-sm">Já tem cadastro?</span>
 				<Link href="/sign-in" className="text-sm btn btn-link">
 					{" "}

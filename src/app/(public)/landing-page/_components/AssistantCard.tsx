@@ -26,21 +26,25 @@ const AssistantCard: React.FC<AssistantCardProps> = ({
 	// Array of tech icons to use based on the assistant number
 	const getTechIcon = () => {
 		const icons = [
-			<Microchip size={16} className="text-luxury-teal/100" />,
-			<Database size={16} className="text-luxury-teal/100" />,
-			<Atom size={16} className="text-luxury-teal/100" />,
-			<CircuitBoard size={16} className="text-luxury-teal/100" />,
-			<Server size={16} className="text-luxury-teal/100" />,
-			<Code size={16} className="text-luxury-teal/100" />,
-			<Rocket size={16} className="text-luxury-teal/100" />,
+			<Microchip size={16} key={1} className="text-luxury-purple/100" />,
+			<Database size={16} key={2} className="text-luxury-purple/100" />,
+			<Atom size={16} key={3} className="text-luxury-purple/100" />,
+			<CircuitBoard
+				size={16}
+				key={4}
+				className="text-luxury-purple/100"
+			/>,
+			<Server size={16} key={5} className="text-luxury-purple/100" />,
+			<Code size={16} key={6} className="text-luxury-purple/100" />,
+			<Rocket size={16} key={7} className="text-luxury-purple/100" />,
 		];
 		return icons[(number - 1) % icons.length];
 	};
 
 	return (
-		<div className="border border-luxury-teal bg-gray-900/90 rounded-lg p-6 hover:translate-y-[-5px] transition-all duration-500 relative z-10 group shadow-xl">
+		<div className="border border-luxury-purple bg-purple-900/90 rounded-lg p-6 hover:translate-y-[-5px] transition-all duration-500 relative z-10 group shadow-xl">
 			{/* Enhanced neon border effect */}
-			<div className="absolute inset-0 rounded-lg border border-luxury-teal opacity-80 shadow-[0_0_15px_rgba(44,166,164,0.5)] pointer-events-none"></div>
+			<div className="absolute inset-0 rounded-lg border border-luxury-purple opacity-80 shadow-[0_0_15px_rgba(44,166,164,0.5)] pointer-events-none"></div>
 
 			{/* Tech pattern background */}
 			<div className="absolute inset-0 rounded-lg overflow-hidden opacity-20">
@@ -50,9 +54,9 @@ const AssistantCard: React.FC<AssistantCardProps> = ({
 			<div className="flex items-start relative z-10">
 				{/* Number badge */}
 				<div className="flex-shrink-0">
-					<div className="bg-gradient-to-tr from-luxury-teal to-luxury-teal/80 text-white font-playfair rounded-lg w-16 h-16 flex items-center justify-center font-bold shadow-[0_0_10px_rgba(44,166,164,0.7)] relative overflow-hidden">
+					<div className="bg-gradient-to-tr from-luxury-purple to-luxury-purple/80 text-white font-playfair rounded-lg w-16 h-16 flex items-center justify-center font-bold shadow-[0_0_10px_rgba(255, 255, 255, 0.7)] relative overflow-hidden">
 						{/* Animated background for the number box */}
-						<div className="absolute inset-0 bg-gradient-to-tr from-luxury-teal to-luxury-teal/80"></div>
+						<div className="absolute inset-0 bg-gradient-to-tr from-luxury-purple to-luxury-purple/80"></div>
 
 						{/* Number with glow effect */}
 						<span className="relative z-10 text-3xl text-white neon-text">
@@ -68,14 +72,14 @@ const AssistantCard: React.FC<AssistantCardProps> = ({
 
 				{/* Text content */}
 				<div className="ml-5">
-					<h3 className="font-bold text-xl mb-3 font-playfair text-luxury-teal neon-text">
+					<h3 className="font-bold text-xl mb-3 font-playfair text-luxury-purple neon-text">
 						{title}
 						<Zap
 							size={16}
-							className="ml-2 text-luxury-teal inline-block"
+							className="ml-2 text-luxury-purple inline-block"
 						/>
 					</h3>
-					<p className="text-gray-100 leading-relaxed">
+					<p className="text-purple-100 leading-relaxed">
 						{description}
 					</p>
 				</div>
@@ -85,3 +89,4 @@ const AssistantCard: React.FC<AssistantCardProps> = ({
 };
 
 export default AssistantCard;
+

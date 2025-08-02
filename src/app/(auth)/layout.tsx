@@ -25,8 +25,9 @@ export default async function AuthLayoutProps({ children }: AuthLayoutProps) {
 	}
 
 	return (
-		<div className="h-[100dvh] flex flex-col justify-center items-center px-5 bg-base-200">
+		<div className=" flex flex-col justify-center items-center px-5 md:px-10 h-full py-[5rem]">
 			{children}
 		</div>
 	);
 }
+

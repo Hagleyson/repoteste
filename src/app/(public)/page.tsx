@@ -22,25 +22,25 @@ export default function LandingPage() {
 	};
 
 	return (
-		<div className="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800 text-gray-100">
-			<header className="bg-gradient-to-r from-deep-blue/90 to-gray-900/95 py-20 px-4 text-gray-100 border-b border-luxury-teal/20 relative overflow-hidden">
+		<div className="min-h-screen bg-gradient-to-b from-purple-900 to-purple-800 text-purple-100">
+			<header className="bg-gradient-to-r from-deep-blue/90 to-purple-900/95 py-20 px-4 text-purple-100 border-b border-luxury-teal/20 relative overflow-hidden">
 				<div className="absolute inset-0 circuit-pattern opacity-10"></div>
 				<div className="absolute inset-0 tech-scan-line"></div>
 				<div className="container mx-auto max-w-5xl text-center relative z-10">
-					<p className="uppercase text-luxury-teal font-semibold tracking-wider mb-4 neon-text">
+					<p className="uppercase font-semibold tracking-wider mb-4 neon-text">
 						📊 CATALIZADORES
 					</p>
-					<h1 className="text-3xl md:text-5xl font-bold mb-6 tracking-tight text-gray-100">
+					<h1 className="text-3xl md:text-5xl font-bold mb-6 tracking-tight ">
 						DE ZERO A LUCRO COM{" "}
 						<span className="gradient-text">
 							INTELIGÊNCIA ARTIFICIAL
 						</span>
 					</h1>
-					<p className="text-xl md:text-2xl mb-8 text-gray-300 max-w-3xl mx-auto">
+					<p className="text-xl md:text-2xl mb-8 text-purple-300 max-w-3xl mx-auto">
 						Descubra como pessoas comuns estão faturando com IA sem
 						entender nada de programação
 					</p>
-					<h2 className="text-xl md:text-2xl font-semibold mb-8 bg-gray-800/80 p-4 rounded-lg inline-block border border-luxury-teal/30 tech-border">
+					<h2 className="text-xl md:text-2xl font-semibold mb-8 bg-purple-800/80 p-4 rounded-lg inline-block border border-luxury-teal/30 tech-border">
 						7 ASSISTENTES DE IA QUE TRANSFORMAM SEU CONHECIMENTO
 						BÁSICO DE CHATGPT
 						<br />
@@ -56,7 +56,7 @@ export default function LandingPage() {
 						</button>
 						<button
 							onClick={() => scrollToSection("testimonials")}
-							className="bg-gray-800 text-gray-100 font-bold py-4 px-8 rounded-lg hover:bg-gray-700 transition-colors border border-luxury-teal/20"
+							className="bg-purple-800 text-purple-100 font-bold py-4 px-8 rounded-lg hover:bg-purple-700 transition-colors border border-luxury-teal/20"
 						>
 							VER DEPOIMENTOS
 						</button>
@@ -69,24 +69,24 @@ export default function LandingPage() {
 			>
 				<div className="absolute inset-0 dot-pattern opacity-5"></div>
 				<div className="animate-on-scroll relative z-10">
-					<h2 className="text-center mb-12 text-gray-100">
+					<h2 className="text-center mb-12 text-purple-100">
 						Transforme seu conhecimento em um negócio rentável
 					</h2>
-					<div className="bg-gray-800/80 rounded-xl shadow-teal p-8 mb-12 border border-luxury-teal/20">
-						<p className="text-lg mb-6 text-gray-200">
+					<div className="bg-purple-800/80 rounded-xl shadow-purple p-8 mb-12 border border-luxury-teal/20">
+						<p className="text-lg mb-6 text-purple-200">
 							Você já tentou usar ChatGPT mas não sabe como
 							transformar isso em dinheiro?
 						</p>
-						<p className="text-lg mb-6 text-gray-200">
+						<p className="text-lg mb-6 text-purple-200">
 							Todo mundo fala que IA é o futuro...
 						</p>
-						<p className="text-lg mb-6 text-gray-200">
+						<p className="text-lg mb-6 text-purple-200">
 							Mas quando você tenta entender como ganhar dinheiro
 							com isso, só encontra cursos técnicos complicados ou
 							promessas vazias de &quot;ficar rico do dia para a
 							noite&quot;.
 						</p>
-						<p className="text-lg font-semibold mb-6 text-gray-100">
+						<p className="text-lg font-semibold mb-6 text-purple-100">
 							O problema é que ninguém te mostrou o CAMINHO
 							COMPLETO:
 						</p>
@@ -94,42 +94,42 @@ export default function LandingPage() {
 							<li className="flex items-center">
 								<Check
 									size={20}
-									className="text-luxury-teal mr-2"
+									className="text-luxury-purple mr-2"
 								/>
-								<span className="text-gray-200">
+								<span className="text-purple-200">
 									Que tipo de negócio combina com seu perfil
 								</span>
 							</li>
 							<li className="flex items-center">
 								<Check
 									size={20}
-									className="text-luxury-teal mr-2"
+									className="text-luxury-purple mr-2"
 								/>
-								<span className="text-gray-200">
+								<span className="text-purple-200">
 									Como validar se a ideia realmente funciona
 								</span>
 							</li>
 							<li className="flex items-center">
 								<Check
 									size={20}
-									className="text-luxury-teal mr-2"
+									className="text-luxury-purple mr-2"
 								/>
-								<span className="text-gray-200">
+								<span className="text-purple-200">
 									Quais ferramentas de IA usar (e COMO usar)
 								</span>
 							</li>
 							<li className="flex items-center">
 								<Check
 									size={20}
-									className="text-luxury-teal mr-2"
+									className="text-luxury-purple mr-2"
 								/>
-								<span className="text-gray-200">
+								<span className="text-purple-200">
 									E principalmente: como colocar tudo em
 									PRÁTICA
 								</span>
 							</li>
 						</ul>
-						<p className="text-lg font-semibold text-gray-100">
+						<p className="text-lg font-semibold text-purple-100">
 							É por isso que criamos o CATALIZADORES - 7
 							assistentes que guiam você do zero até seu primeiro
 							faturamento com inteligência artificial.
@@ -140,11 +140,11 @@ export default function LandingPage() {
 
 			<section
 				id="assistants"
-				className="section-container bg-gradient-to-b from-gray-800 to-gray-900 max-w-5xl relative"
+				className="section-container bg-gradient-to-b from-purple-800 to-purple-900 max-w-5xl relative shadow-purple border border-luxury-teal/20 rounded-xl"
 			>
 				<div className="absolute inset-0 data-stream opacity-5"></div>
 				<div className="text-center mb-12 animate-on-scroll relative z-10">
-					<h2 className="mb-4 text-gray-100">
+					<h2 className="mb-4 text-purple-100">
 						CONHEÇA OS 7 ASSISTENTES QUE VÃO MUDAR SUA VIDA
 					</h2>
 				</div>
@@ -223,7 +223,7 @@ export default function LandingPage() {
 			>
 				<div className="absolute inset-0 pattern-lines opacity-5"></div>
 				<div className="text-center mb-12 animate-on-scroll relative z-10">
-					<h2 className="mb-4 text-gray-100">
+					<h2 className="mb-4 text-purple-100">
 						O QUE VOCÊ VAI CONQUISTAR COM O CATALIZADORES:
 					</h2>
 				</div>
@@ -279,8 +279,8 @@ export default function LandingPage() {
 					</div>
 				</div>
 
-				<div className="mt-10 bg-luxury-teal/20 rounded-lg p-6 text-center animate-on-scroll relative z-10">
-					<p className="text-lg font-semibold text-gray-100">
+				<div className="mt-10 bg-luxury-purple/20 rounded-lg p-6 text-center animate-on-scroll relative z-10">
+					<p className="text-lg font-semibold text-purple-100">
 						Tudo isso sem precisar entender códigos, algoritmos ou
 						qualquer linguagem técnica!
 					</p>
@@ -289,7 +289,7 @@ export default function LandingPage() {
 
 			<section id="testimonials" className="section-container max-w-4xl">
 				<div className="text-center mb-12 animate-on-scroll">
-					<h2 className="mb-4 text-gray-100">
+					<h2 className="mb-4 text-purple-100">
 						PESSOAS COMUNS QUE JÁ ESTÃO APROVEITANDO O PODER DOS 7
 						ASSISTENTES:
 					</h2>
@@ -323,7 +323,7 @@ export default function LandingPage() {
 			</section>
 
 			<section id="offer" className="section-container max-w-3xl">
-				<div className="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl shadow-xl overflow-hidden animate-on-scroll border border-luxury-teal/30">
+				<div className="bg-gradient-to-br from-purple-800 to-purple-900 rounded-xl shadow-xl overflow-hidden animate-on-scroll border border-luxury-teal/30">
 					<div className="bg-gradient-to-r from-deep-blue to-rich-navy text-white p-6 text-center border-b border-luxury-teal/30">
 						<h2 className="mb-2">
 							OFERTA ESPECIAL DE LANÇAMENTO - ACESSO VITALÍCIO
@@ -337,22 +337,22 @@ export default function LandingPage() {
 					<div className="p-8 text-center">
 						<p className="text-lg mb-2">
 							Mas até{" "}
-							<span className="font-bold text-luxury-teal">
+							<span className="font-bold text-luxury-purple">
 								20 DE JULHO
 							</span>
 							, você garante acesso aos 7 ASSISTENTES por apenas:
 						</p>
 
 						<div className="my-8">
-							<p className="text-5xl font-bold mb-2 text-gray-100">
+							<p className="text-5xl font-bold mb-2 text-purple-100">
 								R$369,00
 							</p>
-							<p className="text-xl font-semibold text-gray-300">
+							<p className="text-xl font-semibold text-purple-300">
 								PAGAMENTO ÚNICO
 							</p>
 						</div>
 
-						<div className="space-y-2 mb-8 text-center text-gray-200">
+						<div className="space-y-2 mb-8 text-center text-purple-200">
 							<p className="font-semibold">SEM MENSALIDADES</p>
 							<p className="font-semibold">
 								SEM TAXAS ESCONDIDAS
@@ -367,7 +367,7 @@ export default function LandingPage() {
 							aviso prévio. Não perca esta oportunidade única!
 						</p>
 
-						<p className="text-lg mb-6 text-gray-200">
+						<p className="text-lg mb-6 text-purple-200">
 							Oferta termina em:
 						</p>
 						<Countdown targetDate={targetDate} />
@@ -390,38 +390,38 @@ export default function LandingPage() {
 			</section>
 
 			<section id="guarantee" className="section-container max-w-3xl">
-				<div className="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl shadow-teal p-8 animate-on-scroll border border-luxury-teal/30">
-					<h2 className="text-center mb-8 text-gray-100">
+				<div className="bg-gradient-to-br from-purple-800 to-purple-900 rounded-xl shadow-teal p-8 animate-on-scroll border border-luxury-teal/30">
+					<h2 className="text-center mb-8 text-purple-100">
 						GARANTIA DUPLA DE SATISFAÇÃO
 					</h2>
 
 					<div className="grid md:grid-cols-2 gap-8">
-						<div className="border border-luxury-teal/30 rounded-lg p-6 text-center bg-gray-800/50">
-							<div className="w-16 h-16 mx-auto mb-4 rounded-full bg-luxury-teal/20 flex items-center justify-center">
-								<span className="text-2xl font-bold text-luxury-teal">
+						<div className="border border-luxury-teal/30 rounded-lg p-6 text-center bg-purple-800/50">
+							<div className="w-16 h-16 mx-auto mb-4 rounded-full bg-luxury-purple/20 flex items-center justify-center">
+								<span className="text-2xl font-bold text-luxury-purple">
 									15
 								</span>
 							</div>
-							<h3 className="text-xl font-bold mb-2 text-gray-100">
+							<h3 className="text-xl font-bold mb-2 text-purple-100">
 								GARANTIA DE 15 DIAS
 							</h3>
-							<p className="text-gray-200">
+							<p className="text-purple-200">
 								Se em até 15 dias você perceber que os
 								assistentes não atendem suas expectativas,
 								devolveremos 100% do seu investimento.
 							</p>
 						</div>
 
-						<div className="border border-luxury-teal/30 rounded-lg p-6 text-center bg-gray-800/50">
-							<div className="w-16 h-16 mx-auto mb-4 rounded-full bg-luxury-teal/20 flex items-center justify-center">
-								<span className="text-2xl font-bold text-luxury-teal">
+						<div className="border border-luxury-teal/30 rounded-lg p-6 text-center bg-purple-800/50">
+							<div className="w-16 h-16 mx-auto mb-4 rounded-full bg-luxury-purple/20 flex items-center justify-center">
+								<span className="text-2xl font-bold text-luxury-purple">
 									60
 								</span>
 							</div>
-							<h3 className="text-xl font-bold mb-2 text-gray-100">
+							<h3 className="text-xl font-bold mb-2 text-purple-100">
 								GARANTIA DE IMPLEMENTAÇÃO
 							</h3>
-							<p className="text-gray-200">
+							<p className="text-purple-200">
 								Se você seguir todos os passos e não conseguir
 								implementar pelo menos um modelo de negócio com
 								IA em 60 dias, nossa equipe fará uma consultoria
@@ -431,28 +431,28 @@ export default function LandingPage() {
 						</div>
 					</div>
 
-					<p className="text-center mt-6 font-semibold text-gray-200">
+					<p className="text-center mt-6 font-semibold text-purple-200">
 						Não há riscos. Todo o risco é nosso.
 					</p>
 				</div>
 			</section>
 
 			<section id="urgency" className="section-container max-w-3xl">
-				<div className="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl shadow-teal p-8 animate-on-scroll border border-luxury-teal/30">
-					<h2 className="text-center mb-6 text-gray-100">
+				<div className="bg-gradient-to-br from-purple-800 to-purple-900 rounded-xl shadow-teal p-8 animate-on-scroll border border-luxury-teal/30">
+					<h2 className="text-center mb-6 text-purple-100">
 						POR QUE AGIR AGORA?
 					</h2>
 
-					<p className="text-lg mb-4 text-gray-200">
+					<p className="text-lg mb-4 text-purple-200">
 						O mercado de IA está crescendo 40% ao ano. Quem entrar
 						agora terá vantagem sobre a concorrência.
 					</p>
 
 					<div className="my-8">
-						<p className="text-lg mb-2 font-semibold text-gray-200">
+						<p className="text-lg mb-2 font-semibold text-purple-200">
 							A cada dia que passa sem aproveitar o poder da IA:
 						</p>
-						<ul className="space-y-2 text-gray-200">
+						<ul className="space-y-2 text-purple-200">
 							<li className="flex items-start">
 								<span className="text-red-400 mr-2">•</span>
 								<span>Você perde oportunidades de negócio</span>
@@ -475,7 +475,7 @@ export default function LandingPage() {
 					</div>
 
 					<div className="text-center">
-						<p className="text-lg font-semibold mb-4 text-gray-200">
+						<p className="text-lg font-semibold mb-4 text-purple-200">
 							E mais importante: Esta oferta especial de R$369
 							termina em:
 						</p>
@@ -501,12 +501,12 @@ export default function LandingPage() {
 			</section>
 
 			<section className="section-container max-w-3xl">
-				<div className="bg-gray-800/70 rounded-xl p-6 mb-8 animate-on-scroll border border-luxury-teal/20">
-					<p className="font-semibold mb-4 text-gray-100">
+				<div className="bg-purple-800/70 rounded-xl p-6 mb-8 animate-on-scroll border border-luxury-teal/20">
+					<p className="font-semibold mb-4 text-purple-100">
 						P.S.: &quot;Mas eu realmente não entendo nada de
 						tecnologia...&quot;
 					</p>
-					<p className="mb-4 text-gray-200">
+					<p className="mb-4 text-purple-200">
 						É exatamente por isso que criamos o CATALIZADORES. Nosso
 						sistema foi desenhado especificamente para pessoas sem
 						conhecimento técnico. Se você consegue usar WhatsApp,
@@ -514,11 +514,11 @@ export default function LandingPage() {
 					</p>
 				</div>
 
-				<div className="bg-gray-800/70 rounded-xl p-6 animate-on-scroll border border-luxury-teal/20">
-					<p className="font-semibold mb-4 text-gray-100">
+				<div className="bg-purple-800/70 rounded-xl p-6 animate-on-scroll border border-luxury-teal/20">
+					<p className="font-semibold mb-4 text-purple-100">
 						P.S.2: &quot;E se eu não tiver tempo?&quot;
 					</p>
-					<p className="text-gray-200">
+					<p className="text-purple-200">
 						Os assistentes foram projetados para orientar você no
 						seu próprio ritmo. Com apenas 30 minutos por dia, você
 						consegue implementar todo o sistema. E melhor: após a
@@ -537,31 +537,31 @@ export default function LandingPage() {
 				</div>
 			</section>
 
-			<footer className="bg-gray-900 text-white py-8 px-4 mt-20 border-t border-luxury-teal/20">
+			<footer className="bg-purple-900 text-white py-8 px-4 mt-20 border-t border-luxury-teal/20">
 				<div className="container mx-auto max-w-5xl">
 					<div className="text-center">
 						<p className="mb-2">
 							© 2025 CATALIZADORES - Todos os direitos reservados
 						</p>
-						<p className="text-sm text-gray-400">
+						<p className="text-sm text-purple-400">
 							Este site não é afiliado ao OpenAI ou ChatGPT.
 						</p>
 						<div className="mt-4">
 							<a
 								href="#"
-								className="text-gray-400 hover:text-luxury-teal mx-2 transition-colors"
+								className="text-purple-400 hover:text-luxury-purple mx-2 transition-colors"
 							>
 								Termos de Uso
 							</a>
 							<a
 								href="#"
-								className="text-gray-400 hover:text-luxury-teal mx-2 transition-colors"
+								className="text-purple-400 hover:text-luxury-purple mx-2 transition-colors"
 							>
 								Política de Privacidade
 							</a>
 							<a
 								href="#"
-								className="text-gray-400 hover:text-luxury-teal mx-2 transition-colors"
+								className="text-purple-400 hover:text-luxury-purple mx-2 transition-colors"
 							>
 								Suporte
 							</a>
