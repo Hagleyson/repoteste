@@ -9,6 +9,7 @@ import {
 	PutItemCommand,
 	QueryCommand,
 	UpdateItemCommand,
+	DeleteItemCommand,
 } from "@aws-sdk/client-dynamodb";
 import { fromEnv } from "@aws-sdk/credential-provider-env";
 import { v4 as uuidV4 } from "uuid";
@@ -20,6 +21,7 @@ const client = new DynamoDBClient({
 
 const CONVERSATION_TABLE = process.env.CONVERSATIONS_TABLE;
 const PAYMENTS_HISTORY_TABLE = process.env.PAYMENTS_HISTORY_TABLE;
+const MESSAGES_TABLE = process.env.MESSAGES_TABLE;
 
 export interface ConversationData {
 	userId: string;
@@ -28,6 +30,15 @@ export interface ConversationData {
 	creationTimestamp: number;
 	threadId: string;
 	name: string;
+}
+
+export interface MessageData {
+	id: string;
+	threadId: string;
+	role: "user" | "assistant";
+	content: string;
+	assistantId?: string;
+	timestamp: number;
 }
 
 async function countUserItems(userId: string): Promise<number> {
@@ -348,5 +359,115 @@ export async function dynamodbDeleteConversation(
 	});
 
 	await client.send(command);
+}
+
+// Função para salvar mensagem no DynamoDB
+export async function dynamodbSaveMessage(
+	threadId: string,
+	role: "user" | "assistant",
+	content: string,
+	assistantId?: string
+): Promise<void> {
+	const messageId = `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+	const timestamp = Date.now();
+
+	const command = new PutItemCommand({
+		TableName: MESSAGES_TABLE,
+		Item: {
+			MessageId: { S: messageId },
+			ThreadId: { S: threadId },
+			Role: { S: role },
+			Content: { S: content },
+			Timestamp: { N: timestamp.toString() },
+			...(assistantId && { AssistantId: { S: assistantId } }),
+		},
+	});
+
+	try {
+		await client.send(command);
+		console.log(`✅ [DYNAMODB] Mensagem salva com sucesso: ${messageId}`);
+	} catch (error) {
+		console.error(`❌ [DYNAMODB] Erro ao salvar mensagem:`, error);
+		throw error;
+	}
+}
+
+// Função para recuperar todas as mensagens de um thread
+export async function dynamodbGetMessages(
+	threadId: string
+): Promise<MessageData[]> {
+	const command = new QueryCommand({
+		TableName: MESSAGES_TABLE,
+		IndexName: "ThreadIdIndex", // Índice secundário global
+		KeyConditionExpression: "ThreadId = :threadId",
+		ExpressionAttributeValues: {
+			":threadId": { S: threadId },
+		},
+		ScanIndexForward: true, // Ordem cronológica
+	});
+
+	try {
+		const { Items } = await client.send(command);
+
+		if (!Items || Items.length === 0) {
+			return [];
+		}
+
+		const messages: MessageData[] = Items.map((item) => ({
+			id: item.MessageId.S!,
+			threadId: item.ThreadId.S!,
+			role: item.Role.S! as "user" | "assistant",
+			content: item.Content.S!,
+			assistantId: item.AssistantId?.S,
+			timestamp: Number(item.Timestamp.N),
+		}));
+
+		// Ordenar por timestamp
+		messages.sort((a, b) => a.timestamp - b.timestamp);
+
+		console.log(
+			`✅ [DYNAMODB] ${messages.length} mensagens recuperadas para thread ${threadId}`
+		);
+		return messages;
+	} catch (error) {
+		console.error(`❌ [DYNAMODB] Erro ao recuperar mensagens:`, error);
+		throw error;
+	}
+}
+
+// Função para deletar todas as mensagens de um thread
+export async function dynamodbDeleteThreadMessages(
+	threadId: string
+): Promise<void> {
+	// Primeiro, buscar todas as mensagens do thread
+	const messages = await dynamodbGetMessages(threadId);
+
+	if (messages.length === 0) {
+		return;
+	}
+
+	// Deletar cada mensagem individualmente
+	const deletePromises = messages.map(async (message) => {
+		const command = new DeleteItemCommand({
+			TableName: MESSAGES_TABLE,
+			Key: {
+				MessageId: { S: message.id },
+			},
+		});
+
+		try {
+			await client.send(command);
+		} catch (error) {
+			console.error(
+				`❌ [DYNAMODB] Erro ao deletar mensagem ${message.id}:`,
+				error
+			);
+		}
+	});
+
+	await Promise.all(deletePromises);
+	console.log(
+		`✅ [DYNAMODB] ${messages.length} mensagens deletadas do thread ${threadId}`
+	);
 }
 

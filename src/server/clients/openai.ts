@@ -1,5 +1,10 @@
 import "server-only";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import {
+	dynamodbSaveMessage,
+	dynamodbGetMessages,
+	dynamodbDeleteThreadMessages,
+} from "./dynamodb";
 
 // Cliente Gemini - inicializado apenas quando necessário
 let genAI: GoogleGenerativeAI | null = null;
@@ -323,14 +328,59 @@ export async function openAiCreateThread(
 	};
 }
 
+// Função para sincronizar mensagens do DynamoDB com o store local
+async function syncMessagesFromDynamoDB(threadId: string): Promise<void> {
+	try {
+		const dynamoMessages = await dynamodbGetMessages(threadId);
+
+		if (dynamoMessages.length > 0) {
+			// Converter mensagens do DynamoDB para o formato local
+			const localMessages: ChatMessage[] = dynamoMessages.map((msg) => {
+				if (msg.role === "user") {
+					return {
+						id: msg.id,
+						role: "user",
+						content: msg.content,
+					} as UserMessageData;
+				} else {
+					return {
+						id: msg.id,
+						role: "assistant",
+						content: msg.content,
+						assistantId: msg.assistantId || "",
+					} as AssistantMessageData;
+				}
+			});
+
+			// Atualizar o store local
+			messageStore[threadId] = localMessages;
+			console.log(
+				`🔄 [GEMINI] ${localMessages.length} mensagens sincronizadas do DynamoDB para thread ${threadId}`
+			);
+		}
+	} catch (error) {
+		console.error(
+			`❌ [GEMINI] Erro ao sincronizar mensagens do DynamoDB:`,
+			error
+		);
+		// Se houver erro, manter o store local como está
+	}
+}
+
 export async function openAiGetMessages(
 	threadId: string
 ): Promise<ChatMessage[]> {
-	await initializeAssistants();
+	console.log(
+		`📨 [GEMINI] openAiGetMessages chamada para thread: ${threadId}`
+	);
 
-	// Retorna as mensagens armazenadas localmente
+	// Tentar sincronizar com o DynamoDB primeiro
+	await syncMessagesFromDynamoDB(threadId);
+
 	const messages = messageStore[threadId] || [];
-
+	console.log(
+		`📊 [GEMINI] Total de mensagens retornadas: ${messages.length}`
+	);
 	return messages;
 }
 
@@ -369,6 +419,19 @@ export async function openAiAddUserMessageToThread(
 	}
 
 	messageStore[threadId].push(userMessage);
+
+	// Salvar no DynamoDB
+	try {
+		await dynamodbSaveMessage(threadId, "user", content.trim());
+		console.log(`💾 [GEMINI] Mensagem do usuário salva no DynamoDB`);
+	} catch (error) {
+		console.error(
+			`❌ [GEMINI] Erro ao salvar mensagem no DynamoDB:`,
+			error
+		);
+		// Continuar mesmo se falhar no DynamoDB
+	}
+
 	console.log(
 		`✅ [GEMINI] Mensagem do usuário adicionada ao thread ${threadId}`
 	);
@@ -415,6 +478,19 @@ export async function addAssistantMessageToThread(
 	}
 
 	messageStore[threadId].push(assistantMessage);
+
+	// Salvar no DynamoDB
+	try {
+		await dynamodbSaveMessage(threadId, "assistant", content, assistantId);
+		console.log(`💾 [GEMINI] Mensagem do assistente salva no DynamoDB`);
+	} catch (error) {
+		console.error(
+			`❌ [GEMINI] Erro ao salvar mensagem no DynamoDB:`,
+			error
+		);
+		// Continuar mesmo se falhar no DynamoDB
+	}
+
 	console.log(
 		`✅ [GEMINI] Mensagem do assistente adicionada ao thread ${threadId}`
 	);
@@ -713,12 +789,28 @@ export async function openAiGetRunStatus(
 	return "running";
 }
 
-export async function openAiDeleteThread(
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	threadId: string
-): Promise<void> {
-	// Para Gemini, não precisamos fazer nada aqui
-	// Os threads são apenas IDs locais
+export async function openAiDeleteThread(threadId: string): Promise<void> {
+	console.log(
+		`🗑️ [GEMINI] openAiDeleteThread chamada para thread: ${threadId}`
+	);
+
+	// Deletar mensagens do DynamoDB
+	try {
+		await dynamodbDeleteThreadMessages(threadId);
+		console.log(`🗑️ [GEMINI] Mensagens deletadas do DynamoDB`);
+	} catch (error) {
+		console.error(
+			`❌ [GEMINI] Erro ao deletar mensagens do DynamoDB:`,
+			error
+		);
+	}
+
+	// Limpar store local
+	delete messageStore[threadId];
+	delete threadStore[threadId];
+	delete runStore[threadId];
+
+	console.log(`✅ [GEMINI] Thread ${threadId} deletado com sucesso`);
 }
 
 export async function listAssistants(): Promise<AssistantData[]> {
