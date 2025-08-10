@@ -68,6 +68,9 @@ const runStore: Record<
 	}
 > = {};
 
+// Controle para evitar sincronizações desnecessárias
+const syncStatus: Record<string, { lastSync: number; isSyncing: boolean }> = {};
+
 export interface ThreadData {
 	id: string;
 	creationTimestamp: number;
@@ -330,7 +333,32 @@ export async function openAiCreateThread(
 
 // Função para sincronizar mensagens do DynamoDB com o store local
 async function syncMessagesFromDynamoDB(threadId: string): Promise<void> {
+	// Evitar sincronizações simultâneas para o mesmo thread
+	if (syncStatus[threadId]?.isSyncing) {
+		console.log(
+			`⏳ [GEMINI] Sincronização já em andamento para thread ${threadId}`
+		);
+		return;
+	}
+
+	// Evitar sincronizações muito frequentes (mínimo 5 segundos entre sincronizações)
+	const now = Date.now();
+	if (
+		syncStatus[threadId]?.lastSync &&
+		now - syncStatus[threadId].lastSync < 5000
+	) {
+		console.log(
+			`⏰ [GEMINI] Sincronização muito recente para thread ${threadId}, pulando...`
+		);
+		return;
+	}
+
 	try {
+		syncStatus[threadId] = { lastSync: now, isSyncing: true };
+		console.log(
+			`🔄 [GEMINI] Iniciando sincronização para thread ${threadId}...`
+		);
+
 		const dynamoMessages = await dynamodbGetMessages(threadId);
 
 		if (dynamoMessages.length > 0) {
@@ -355,7 +383,7 @@ async function syncMessagesFromDynamoDB(threadId: string): Promise<void> {
 			// Atualizar o store local
 			messageStore[threadId] = localMessages;
 			console.log(
-				`🔄 [GEMINI] ${localMessages.length} mensagens sincronizadas do DynamoDB para thread ${threadId}`
+				`✅ [GEMINI] ${localMessages.length} mensagens sincronizadas do DynamoDB para thread ${threadId}`
 			);
 		}
 	} catch (error) {
@@ -364,6 +392,8 @@ async function syncMessagesFromDynamoDB(threadId: string): Promise<void> {
 			error
 		);
 		// Se houver erro, manter o store local como está
+	} finally {
+		syncStatus[threadId] = { lastSync: now, isSyncing: false };
 	}
 }
 
@@ -374,8 +404,13 @@ export async function openAiGetMessages(
 		`📨 [GEMINI] openAiGetMessages chamada para thread: ${threadId}`
 	);
 
-	// Tentar sincronizar com o DynamoDB primeiro
-	await syncMessagesFromDynamoDB(threadId);
+	// Só sincronizar se não houver mensagens no store local
+	if (!messageStore[threadId] || messageStore[threadId].length === 0) {
+		console.log(
+			`🔄 [GEMINI] Store local vazio, sincronizando com DynamoDB...`
+		);
+		await syncMessagesFromDynamoDB(threadId);
+	}
 
 	const messages = messageStore[threadId] || [];
 	console.log(

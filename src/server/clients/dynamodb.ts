@@ -19,9 +19,10 @@ const client = new DynamoDBClient({
 	credentials: fromEnv(),
 });
 
-const CONVERSATION_TABLE = process.env.CONVERSATIONS_TABLE;
+const CONVERSATION_TABLE =
+	process.env.CONVERSATIONS_TABLE ||
+	"arn:aws:dynamodb:sa-east-1:716695577835:table/catalizadores_conversations";
 const PAYMENTS_HISTORY_TABLE = process.env.PAYMENTS_HISTORY_TABLE;
-const MESSAGES_TABLE = process.env.MESSAGES_TABLE;
 
 export interface ConversationData {
 	userId: string;
@@ -371,15 +372,20 @@ export async function dynamodbSaveMessage(
 	const messageId = `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 	const timestamp = Date.now();
 
+	// Usar a estrutura da tabela de conversas existente
 	const command = new PutItemCommand({
-		TableName: MESSAGES_TABLE,
+		TableName: CONVERSATION_TABLE,
 		Item: {
-			MessageId: { S: messageId },
+			UserId: { S: "system" }, // Usar um userId fixo para mensagens do sistema
+			ConversationId: { S: messageId }, // Usar messageId como ConversationId
 			ThreadId: { S: threadId },
-			Role: { S: role },
-			Content: { S: content },
-			Timestamp: { N: timestamp.toString() },
+			MessageRole: { S: role }, // Novo campo para o papel da mensagem
+			MessageContent: { S: content }, // Novo campo para o conteúdo da mensagem
+			MessageTimestamp: { N: timestamp.toString() }, // Novo campo para timestamp
 			...(assistantId && { AssistantId: { S: assistantId } }),
+			CreationTimestamp: { N: timestamp.toString() },
+			ConversationName: { S: `Message_${role}` },
+			Deleted: { BOOL: false },
 		},
 	});
 
@@ -397,10 +403,12 @@ export async function dynamodbGetMessages(
 	threadId: string
 ): Promise<MessageData[]> {
 	const command = new QueryCommand({
-		TableName: MESSAGES_TABLE,
-		IndexName: "ThreadIdIndex", // Índice secundário global
-		KeyConditionExpression: "ThreadId = :threadId",
+		TableName: CONVERSATION_TABLE,
+		KeyConditionExpression: "UserId = :userId",
+		FilterExpression:
+			"ThreadId = :threadId AND attribute_exists(MessageRole)",
 		ExpressionAttributeValues: {
+			":userId": { S: "system" },
 			":threadId": { S: threadId },
 		},
 		ScanIndexForward: true, // Ordem cronológica
@@ -414,12 +422,12 @@ export async function dynamodbGetMessages(
 		}
 
 		const messages: MessageData[] = Items.map((item) => ({
-			id: item.MessageId.S!,
+			id: item.ConversationId.S!,
 			threadId: item.ThreadId.S!,
-			role: item.Role.S! as "user" | "assistant",
-			content: item.Content.S!,
+			role: item.MessageRole.S! as "user" | "assistant",
+			content: item.MessageContent.S!,
 			assistantId: item.AssistantId?.S,
-			timestamp: Number(item.Timestamp.N),
+			timestamp: Number(item.MessageTimestamp.N),
 		}));
 
 		// Ordenar por timestamp
@@ -449,9 +457,10 @@ export async function dynamodbDeleteThreadMessages(
 	// Deletar cada mensagem individualmente
 	const deletePromises = messages.map(async (message) => {
 		const command = new DeleteItemCommand({
-			TableName: MESSAGES_TABLE,
+			TableName: CONVERSATION_TABLE,
 			Key: {
-				MessageId: { S: message.id },
+				UserId: { S: "system" },
+				ConversationId: { S: message.id },
 			},
 		});
 
