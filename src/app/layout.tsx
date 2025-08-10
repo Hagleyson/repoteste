@@ -26,7 +26,7 @@ export default function RootLayout({
 	}
 
 	return (
-		<html lang="pt-br" data-theme="dark">
+		<html lang="pt-br" data-theme="dark" className="h-full">
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="robots" content="index, follow" />
@@ -54,7 +54,7 @@ export default function RootLayout({
 				<title>Metodo Alfa IA</title>
 			</head>
 			<body
-				className={`antialiased bg-gradient-to-br from-purple-800 to-purple-900`}
+				className={`antialiased bg-gradient-to-br from-purple-800 to-purple-900 h-full`}
 			>
 				{children}
 			</body>

@@ -14,6 +14,8 @@ declare namespace NodeJS {
 		CONVERSATIONS_TABLE: string;
 		PAYMENTS_HISTORY_TABLE: string;
 		FORCE_LOCAL_ENV: "yes" | "no";
+		GEMINI_API_KEY: string;
+		GEMINI_DEFAULT_MODEL_IDX: string;
 	}
 }
 

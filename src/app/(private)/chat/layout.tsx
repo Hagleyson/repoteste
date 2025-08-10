@@ -29,7 +29,7 @@ export default async function ChatLayout({
 			<div className="drawer md:drawer-open">
 				<input id="sidebar" type="checkbox" className="drawer-toggle" />
 				<div className="drawer-content flex flex-col h-[100dvh]">
-					<div className="navbar bg-base-100 px-5 sm:px-10">
+					<div className="navbar bg-purple-900 px-5 sm:px-10">
 						<div className="grid grid-cols-4 md:grid-cols-2 w-full">
 							<label
 								htmlFor="sidebar"
@@ -37,13 +37,7 @@ export default async function ChatLayout({
 							>
 								<IoMenuOutline className="size-7" />
 							</label>
-							<div className="flex items-center justify-center md:justify-start col-span-2 md:col-span-1">
-								{/* {Array.isArray(assistants) && (
-									<AssistantSelector
-										assistants={assistants}
-									/>
-								)} */}
-							</div>
+							<div className="flex items-center justify-center md:justify-start col-span-2 md:col-span-1" />
 							<div className="flex justify-end">
 								<div className="dropdown dropdown-end">
 									<div
@@ -57,7 +51,7 @@ export default async function ChatLayout({
 									</div>
 									<div
 										tabIndex={0}
-										className="menu menu-sm dropdown-content bg-base-300 rounded-box z-[1] mt-3 p-2 shadow"
+										className="menu menu-sm dropdown-content bg-purple-900 rounded-box z-[1] mt-3 p-2 shadow"
 									>
 										<div className="w-full overflow-hidden overflow-ellipsis">
 											<div className="flex gap-3 text-base items-center px-4 pt-2">

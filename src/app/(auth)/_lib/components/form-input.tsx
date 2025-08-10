@@ -34,7 +34,7 @@ export default function FormInput({
 				type={type}
 				ref={ref}
 				autoComplete={autocomplete}
-				className={`bg-[#511059] input input-bordered w-full ${hasError && "input-error"}`}
+				className={`bg-purple-900 input input-bordered w-full ${hasError && "input-error"}`}
 				placeholder={placeholder}
 				readOnly={pending || readOnly}
 				defaultValue={defaultValue}

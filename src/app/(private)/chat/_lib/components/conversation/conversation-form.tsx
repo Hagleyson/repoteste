@@ -63,7 +63,7 @@ export default function ConversationForm({
 				ref={textareaRef}
 				name="message"
 				value={value}
-				className={`textarea textarea-bordered max-h-80 flex-1 w-full text-base resize-none ${hasError && "textarea-error"} ${pending && "textarea-disabled"}`}
+				className={`textarea textarea-bordered max-h-80 flex-1 w-full text-base resize-none ${hasError && "textarea-error"} ${pending && "textarea-disabled"} bg-purple-900`}
 				readOnly={pending}
 				placeholder={placeholder}
 				onKeyDown={handleKeyDown}
@@ -84,3 +84,4 @@ export default function ConversationForm({
 		</form>
 	);
 }
+

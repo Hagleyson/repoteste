@@ -1,13 +1,67 @@
 import "server-only";
-import { OpenAI } from "openai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const client = new OpenAI({
-	apiKey: process.env.OPENAI_API_KEY,
-});
+// Cliente Gemini - inicializado apenas quando necessário
+let genAI: GoogleGenerativeAI | null = null;
 
-let assistantCache: Record<string, AssistantData & { internalId: string }> = {};
-let internalIdToPublicMap: Record<string, string> = {};
+// Configurações de timeout e retry
+const GEMINI_TIMEOUT_MS = 30000; // 30 segundos
+const GEMINI_MAX_RETRIES = 3;
+const GEMINI_RETRY_DELAY_MS = 1000; // 1 segundo
+
+function getGeminiClient(): GoogleGenerativeAI {
+	try {
+		console.log(
+			`🔑 [GEMINI] getGeminiClient chamada, genAI existe: ${!!genAI}`
+		);
+
+		if (!genAI) {
+			if (!process.env.GEMINI_API_KEY) {
+				console.error(`❌ [GEMINI] GEMINI_API_KEY não configurada!`);
+				throw new Error("GEMINI_API_KEY não configurada!");
+			}
+
+			// Valida se a API key tem formato válido
+			const apiKey = process.env.GEMINI_API_KEY.trim();
+			if (apiKey.length < 10) {
+				console.error(
+					`❌ [GEMINI] GEMINI_API_KEY parece ser inválida (muito curta)`
+				);
+				throw new Error("GEMINI_API_KEY inválida!");
+			}
+
+			console.log(
+				`🔑 [GEMINI] Criando novo cliente Gemini com API key: ${apiKey.substring(0, 10)}...`
+			);
+			genAI = new GoogleGenerativeAI(apiKey);
+			console.log(`✅ [GEMINI] Cliente Gemini criado com sucesso`);
+		}
+
+		return genAI;
+	} catch (error) {
+		console.error(`💥 [GEMINI] Erro crítico em getGeminiClient:`, error);
+		throw error;
+	}
+}
+
+const assistantCache: Record<string, AssistantData & { internalId: string }> =
+	{};
+const internalIdToPublicMap: Record<string, string> = {};
 let assistantsInitialized = false;
+
+// Sistema de armazenamento local para mensagens (substitui a persistência do OpenAI)
+const messageStore: Record<string, ChatMessage[]> = {};
+const threadStore: Record<string, { userId: string; createdAt: number }> = {};
+const runStore: Record<
+	string,
+	{
+		id: string;
+		status: RunStatus;
+		threadId: string;
+		assistantId: string;
+		createdAt: number;
+	}
+> = {};
 
 export interface ThreadData {
 	id: string;
@@ -58,70 +112,214 @@ export type ChatMessage =
 	| OptimisticAssistantMessageData;
 
 async function initializeAssistants(): Promise<void> {
-	if (assistantsInitialized) return;
-
-	const assistantIds = getAssistantIdsFromEnv();
-
-	await Promise.all(
-		assistantIds.map(async (internalId, index) => {
-			const publicId = (index + 1).toString();
-			try {
-				const data = await client.beta.assistants.retrieve(internalId);
-
-				assistantCache[publicId] = {
-					internalId,
-					id: publicId,
-					name: data.name || `Agente ${publicId}`,
-				};
-
-				internalIdToPublicMap[internalId] = publicId;
-			} catch (error) {
-				console.error(
-					`Failed to retrieve assistant ${internalId}:`,
-					error
-				);
-			}
-		})
+	console.log(
+		`🚀 [GEMINI] initializeAssistants chamada, já inicializado: ${assistantsInitialized}`
 	);
 
-	assistantsInitialized = true;
+	if (assistantsInitialized) {
+		console.log(`✅ [GEMINI] Assistentes já inicializados, retornando`);
+		return;
+	}
+
+	try {
+		console.log(`🔍 [GEMINI] Verificando variáveis de ambiente...`);
+		console.log(
+			`🔑 [GEMINI] GEMINI_API_KEY existe: ${!!process.env.GEMINI_API_KEY}`
+		);
+		console.log(
+			`🔑 [GEMINI] GEMINI_MODEL_NAMES existe: ${!!process.env.GEMINI_MODEL_NAMES}`
+		);
+
+		if (!process.env.GEMINI_API_KEY) {
+			throw new Error("GEMINI_API_KEY não configurada!");
+		}
+
+		// Valida se a API key tem formato válido
+		const apiKey = process.env.GEMINI_API_KEY.trim();
+		if (apiKey.length < 10) {
+			throw new Error("GEMINI_API_KEY parece ser inválida (muito curta)");
+		}
+
+		const modelNames = getModelNamesFromEnv();
+		console.log(`📋 [GEMINI] Modelos encontrados no env:`, modelNames);
+
+		if (modelNames.length === 0) {
+			throw new Error("Nenhum modelo Gemini configurado!");
+		}
+
+		// Testa se o cliente Gemini pode ser criado
+		console.log(`🧪 [GEMINI] Testando criação do cliente Gemini...`);
+		new GoogleGenerativeAI(apiKey);
+		console.log(`✅ [GEMINI] Cliente Gemini testado com sucesso`);
+
+		// Limpa o cache anterior se existir
+		Object.keys(assistantCache).forEach(
+			(key) => delete assistantCache[key]
+		);
+		Object.keys(internalIdToPublicMap).forEach(
+			(key) => delete internalIdToPublicMap[key]
+		);
+
+		await Promise.all(
+			modelNames.map(async (modelName, index) => {
+				const publicId = (index + 1).toString();
+				try {
+					console.log(
+						`🔧 [GEMINI] Inicializando modelo ${modelName} com ID público ${publicId}`
+					);
+
+					// Para Gemini, usamos os nomes dos modelos como identificadores
+					assistantCache[publicId] = {
+						internalId: modelName,
+						id: publicId,
+						name: getModelDisplayName(modelName),
+					};
+
+					internalIdToPublicMap[modelName] = publicId;
+					console.log(
+						`✅ [GEMINI] Modelo ${modelName} inicializado com sucesso`
+					);
+				} catch (error) {
+					console.error(
+						`❌ [GEMINI] Falha ao inicializar modelo ${modelName}:`,
+						error
+					);
+					throw error; // Re-throw para interromper a inicialização
+				}
+			})
+		);
+
+		assistantsInitialized = true;
+		console.log(
+			`🎉 [GEMINI] Todos os assistentes inicializados:`,
+			Object.keys(assistantCache)
+		);
+		console.log(`📊 [GEMINI] Cache final:`, assistantCache);
+	} catch (error) {
+		console.error(`💥 [GEMINI] Erro crítico na inicialização:`, error);
+		assistantsInitialized = false; // Reset para permitir nova tentativa
+
+		// Limpa o cache em caso de erro
+		Object.keys(assistantCache).forEach(
+			(key) => delete assistantCache[key]
+		);
+		Object.keys(internalIdToPublicMap).forEach(
+			(key) => delete internalIdToPublicMap[key]
+		);
+
+		throw error; // Re-throw para que a action possa capturar
+	}
 }
 
-function getAssistantIdsFromEnv(): string[] {
-	const rawIds = process.env.OPENAI_ASSISTANT_IDS || "";
-	return rawIds
-		.split(";")
-		.filter(Boolean)
-		.map((id) => id.trim());
+function getModelNamesFromEnv(): string[] {
+	try {
+		const rawModels =
+			process.env.GEMINI_MODEL_NAMES || "gemini-1.5-flash;gemini-1.5-pro";
+		console.log(
+			`🔍 [GEMINI] getModelNamesFromEnv: rawModels = "${rawModels}"`
+		);
+
+		const models = rawModels
+			.split(";")
+			.filter(Boolean)
+			.map((model) => model.trim())
+			.filter((model) => model.length > 0);
+
+		console.log(
+			`📋 [GEMINI] getModelNamesFromEnv: modelos processados =`,
+			models
+		);
+
+		if (models.length === 0) {
+			console.warn(
+				`⚠️ [GEMINI] Nenhum modelo válido encontrado, usando padrão`
+			);
+			return ["gemini-1.5-flash"];
+		}
+
+		return models;
+	} catch (error) {
+		console.error(`❌ [GEMINI] Erro ao processar modelos do env:`, error);
+		console.warn(`⚠️ [GEMINI] Usando modelo padrão como fallback`);
+		return ["gemini-1.5-flash"];
+	}
+}
+
+function getModelDisplayName(modelName: string): string {
+	try {
+		if (!modelName || typeof modelName !== "string") {
+			console.warn(
+				`⚠️ [GEMINI] getModelDisplayName: modelName inválido:`,
+				modelName
+			);
+			return "Modelo Desconhecido";
+		}
+
+		const modelNames: Record<string, string> = {
+			"gemini-1.5-flash": "Gemini Flash",
+			"gemini-1.5-pro": "Gemini Pro",
+			"gemini-1.0-pro": "Gemini 1.0 Pro",
+		};
+
+		const displayName = modelNames[modelName] || `Modelo ${modelName}`;
+		console.log(
+			`🏷️ [GEMINI] getModelDisplayName: ${modelName} -> ${displayName}`
+		);
+		return displayName;
+	} catch (error) {
+		console.error(`❌ [GEMINI] Erro em getModelDisplayName:`, error);
+		return `Modelo ${modelName || "Desconhecido"}`;
+	}
 }
 
 function getDefaultAssistantIndex(): number {
-	const defaultIndex = parseInt(
-		process.env.OPENAI_DEFAULT_ASSISTANT_IDX || "1",
-		10
-	);
-	return isNaN(defaultIndex) ? 1 : defaultIndex;
+	try {
+		const rawIndex = process.env.GEMINI_DEFAULT_MODEL_IDX || "1";
+		console.log(
+			`🔍 [GEMINI] getDefaultAssistantIndex: rawIndex = "${rawIndex}"`
+		);
+
+		const defaultIndex = parseInt(rawIndex, 10);
+
+		if (isNaN(defaultIndex) || defaultIndex < 1) {
+			console.warn(
+				`⚠️ [GEMINI] Índice padrão inválido: ${rawIndex}, usando 1`
+			);
+			return 1;
+		}
+
+		console.log(
+			`✅ [GEMINI] getDefaultAssistantIndex: índice padrão = ${defaultIndex}`
+		);
+		return defaultIndex;
+	} catch (error) {
+		console.error(`❌ [GEMINI] Erro em getDefaultAssistantIndex:`, error);
+		console.warn(`⚠️ [GEMINI] Usando índice padrão 1 como fallback`);
+		return 1;
+	}
 }
 
 export async function openAiCreateThread(
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	ownerUserId: string,
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	initialUserMessage: string
 ): Promise<ThreadData> {
-	const thread = await client.beta.threads.create({
-		messages: [
-			{
-				content: initialUserMessage,
-				role: "user",
-			},
-		],
-		metadata: {
-			ownerUserId,
-		},
-	});
+	// Para Gemini, criamos um ID único para o thread
+	const threadId = `thread_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+	// Armazena informações do thread localmente
+	threadStore[threadId] = {
+		userId: ownerUserId,
+		createdAt: Date.now(),
+	};
+
+	// Inicializa o array de mensagens para este thread
+	messageStore[threadId] = [];
 
 	return {
-		id: thread.id,
-		creationTimestamp: thread.created_at,
+		id: threadId,
+		creationTimestamp: Date.now(),
 	};
 }
 
@@ -130,87 +328,397 @@ export async function openAiGetMessages(
 ): Promise<ChatMessage[]> {
 	await initializeAssistants();
 
-	const result = await client.beta.threads.messages.list(threadId, {
-		query: {
-			limit: 20,
-			order: "desc",
-		},
-	});
+	// Retorna as mensagens armazenadas localmente
+	const messages = messageStore[threadId] || [];
 
-	const messages: (UserMessageData | AssistantMessageData)[] = [];
-
-	result.data.forEach((message) => {
-		if (message.role === "user") {
-			messages.push({
-				id: message.id,
-				content:
-					message.content[0].type === "text"
-						? message.content[0].text.value
-						: "",
-				role: "user",
-			});
-		} else if (message.assistant_id) {
-			const publicAssistantId =
-				internalIdToPublicMap[message.assistant_id] ||
-				message.assistant_id;
-
-			messages.push({
-				id: message.id,
-				content:
-					message.content[0].type === "text"
-						? message.content[0].text.value
-						: "",
-				role: "assistant",
-				assistantId: publicAssistantId,
-			});
-		}
-	});
-
-	return messages.reverse();
+	return messages;
 }
 
 export async function openAiAddUserMessageToThread(
 	threadId: string,
 	content: string
 ): Promise<void> {
-	await client.beta.threads.messages.create(threadId, {
-		content,
-		role: "user",
+	console.log(`👤 [GEMINI] openAiAddUserMessageToThread chamada:`, {
+		threadId,
+		contentLength: content.length,
 	});
+
+	// Validações de entrada
+	if (!threadId || typeof threadId !== "string") {
+		throw new Error("threadId deve ser uma string válida");
+	}
+	if (!content || typeof content !== "string") {
+		throw new Error("content deve ser uma string válida");
+	}
+	if (content.trim().length === 0) {
+		throw new Error("content não pode estar vazio");
+	}
+
+	// Adiciona a mensagem do usuário ao store local
+	const userMessage: UserMessageData = {
+		id: `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+		role: "user",
+		content: content.trim(), // Remove espaços em branco desnecessários
+	};
+
+	if (!messageStore[threadId]) {
+		console.log(
+			`📁 [GEMINI] Criando novo array de mensagens para thread ${threadId}`
+		);
+		messageStore[threadId] = [];
+	}
+
+	messageStore[threadId].push(userMessage);
+	console.log(
+		`✅ [GEMINI] Mensagem do usuário adicionada ao thread ${threadId}`
+	);
+	console.log(
+		`📊 [GEMINI] Total de mensagens no thread ${threadId}: ${messageStore[threadId].length}`
+	);
+}
+
+// Função auxiliar para adicionar resposta do assistente ao histórico
+export async function addAssistantMessageToThread(
+	threadId: string,
+	assistantId: string,
+	content: string
+): Promise<void> {
+	console.log(`💾 [GEMINI] addAssistantMessageToThread chamada:`, {
+		threadId,
+		assistantId,
+		contentLength: content.length,
+	});
+
+	// Validações de entrada
+	if (!threadId || typeof threadId !== "string") {
+		throw new Error("threadId deve ser uma string válida");
+	}
+	if (!assistantId || typeof assistantId !== "string") {
+		throw new Error("assistantId deve ser uma string válida");
+	}
+	if (!content || typeof content !== "string") {
+		throw new Error("content deve ser uma string válida");
+	}
+
+	const assistantMessage: AssistantMessageData = {
+		id: `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+		role: "assistant",
+		content: content,
+		assistantId: assistantId,
+	};
+
+	if (!messageStore[threadId]) {
+		console.log(
+			`📁 [GEMINI] Criando novo array de mensagens para thread ${threadId}`
+		);
+		messageStore[threadId] = [];
+	}
+
+	messageStore[threadId].push(assistantMessage);
+	console.log(
+		`✅ [GEMINI] Mensagem do assistente adicionada ao thread ${threadId}`
+	);
+
+	// Log do estado final do store
+	console.log(`📊 [GEMINI] Estado final do store para thread ${threadId}:`, {
+		totalMessages: messageStore[threadId].length,
+		userMessages: messageStore[threadId].filter(
+			(msg) => msg.role === "user"
+		).length,
+		assistantMessages: messageStore[threadId].filter(
+			(msg) => msg.role === "assistant"
+		).length,
+	});
+}
+
+// Função para limpar runs antigos (mais de 1 hora)
+function cleanupOldRuns(): void {
+	const oneHourAgo = Date.now() - 60 * 60 * 1000;
+	const runIds = Object.keys(runStore);
+	let cleanedCount = 0;
+
+	runIds.forEach((runId) => {
+		const run = runStore[runId];
+		if (run.createdAt < oneHourAgo) {
+			delete runStore[runId];
+			cleanedCount++;
+		}
+	});
+
+	if (cleanedCount > 0) {
+		console.log(
+			`🧹 [GEMINI] Limpeza: ${cleanedCount} runs antigos removidos`
+		);
+	}
+}
+
+// Função para limpar mensagens antigas (mais de 24 horas)
+function cleanupOldMessages(): void {
+	const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
+	const threadIds = Object.keys(messageStore);
+	let cleanedThreads = 0;
+
+	threadIds.forEach((threadId) => {
+		const thread = threadStore[threadId];
+		if (thread && thread.createdAt < oneDayAgo) {
+			delete messageStore[threadId];
+			delete threadStore[threadId];
+			cleanedThreads++;
+		}
+	});
+
+	if (cleanedThreads > 0) {
+		console.log(
+			`🧹 [GEMINI] Limpeza: ${cleanedThreads} threads antigos removidos`
+		);
+	}
 }
 
 export async function openAiProcessAssistantResponse(
 	threadId: string,
 	assistantId: string
 ): Promise<string> {
-	await initializeAssistants();
-
-	const run = await client.beta.threads.runs.create(threadId, {
-		assistant_id: assistantId,
+	console.log(`🚀 [GEMINI] openAiProcessAssistantResponse chamada com:`, {
+		threadId,
+		assistantId,
 	});
 
-	return run.id;
+	// Validações de entrada
+	if (!threadId || typeof threadId !== "string") {
+		throw new Error("threadId deve ser uma string válida");
+	}
+	if (!assistantId || typeof assistantId !== "string") {
+		throw new Error("assistantId deve ser uma string válida");
+	}
+
+	// Inicializa os assistentes se necessário
+	console.log(
+		`🔧 [GEMINI] Verificando se assistentes estão inicializados...`
+	);
+	await initializeAssistants();
+	console.log(`✅ [GEMINI] Assistentes inicializados`);
+
+	// Verifica se já existe um run em execução para este thread/assistente
+	const existingRun = Object.values(runStore).find(
+		(run) =>
+			run.threadId === threadId &&
+			run.assistantId === assistantId &&
+			run.status === "running"
+	);
+
+	if (existingRun) {
+		console.log(
+			`⚠️ [GEMINI] Run já em execução para thread ${threadId} e assistente ${assistantId}`
+		);
+		return existingRun.id;
+	}
+
+	// Gera um ID único para o run
+	const runId = `run_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+	console.log(`🆔 [GEMINI] Novo run criado: ${runId}`);
+
+	// Cria o run e marca como em execução
+	runStore[runId] = {
+		id: runId,
+		status: "running",
+		threadId,
+		assistantId,
+		createdAt: Date.now(),
+	};
+	console.log(`📝 [GEMINI] Run criado no store:`, runStore[runId]);
+
+	// Processa a resposta do Gemini imediatamente (não em background)
+	try {
+		console.log(
+			`🔍 [GEMINI] Verificando mensagens do thread ${threadId}...`
+		);
+
+		// Busca as mensagens do thread
+		const messages = messageStore[threadId] || [];
+		console.log(
+			`📨 [GEMINI] Mensagens encontradas no thread:`,
+			messages.length
+		);
+
+		// Filtra apenas mensagens de usuário para enviar ao Gemini
+		const userMessages = messages.filter((msg) => msg.role === "user");
+		console.log(`👤 [GEMINI] Mensagens de usuário:`, userMessages.length);
+
+		if (userMessages.length === 0) {
+			console.log(`⚠️ [GEMINI] Nenhuma mensagem de usuário encontrada`);
+			runStore[runId].status = "completed";
+			return runId;
+		}
+
+		// Converte para o formato esperado pelo Gemini
+		const geminiMessages = userMessages.map((msg) => ({
+			role: "user",
+			content: msg.content,
+		}));
+
+		console.log(
+			`🔍 [GEMINI] Verificando assistente ${assistantId} no cache...`
+		);
+		console.log(`📋 [GEMINI] Cache atual:`, Object.keys(assistantCache));
+
+		// Obtém o modelo do assistente
+		let assistant: (AssistantData & { internalId: string }) | undefined;
+
+		// Primeiro tenta buscar pelo ID público
+		assistant = assistantCache[assistantId];
+
+		// Se não encontrou, tenta buscar pelo nome do modelo
+		if (!assistant) {
+			const publicId = internalIdToPublicMap[assistantId];
+			if (publicId) {
+				assistant = assistantCache[publicId];
+			}
+		}
+
+		if (!assistant) {
+			console.error(
+				`❌ [GEMINI] Assistente ${assistantId} não encontrado no cache`
+			);
+			console.error(
+				`🔍 [GEMINI] Cache disponível:`,
+				Object.keys(assistantCache)
+			);
+			console.error(
+				`🔍 [GEMINI] Mapeamento de modelos:`,
+				internalIdToPublicMap
+			);
+			runStore[runId].status = "failed";
+			return runId;
+		}
+
+		console.log(
+			`🤖 [GEMINI] Assistente encontrado:`,
+			assistant.name,
+			`(${assistant.internalId})`
+		);
+
+		// Gera a resposta usando o Gemini com retry
+		console.log(`🔄 [GEMINI] Chamando generateGeminiResponse com retry...`);
+		await generateGeminiResponseWithRetry(
+			assistant.id, // Usa o ID público, não o internalId
+			geminiMessages,
+			threadId,
+			assistantId
+		);
+
+		// Marca o run como completado
+		runStore[runId].status = "completed";
+		console.log(`✅ [GEMINI] Run ${runId} marcado como completado`);
+	} catch (error) {
+		console.error("❌ [GEMINI] Erro ao processar resposta:", error);
+		console.error(
+			"🚨 [GEMINI] Stack trace:",
+			error instanceof Error ? error.stack : "N/A"
+		);
+		runStore[runId].status = "failed";
+		throw error; // Re-throw para que a action possa capturar
+	}
+
+	return runId;
 }
 
 export type RunStatus = "running" | "completed" | "failed";
+
+// Função para debug - mostra o estado atual dos runs
+export function getRunStatusDebug(): string {
+	const runs = Object.values(runStore);
+	const running = runs.filter((r) => r.status === "running").length;
+	const completed = runs.filter((r) => r.status === "completed").length;
+	const failed = runs.filter((r) => r.status === "failed").length;
+
+	return `📊 [GEMINI] Status dos Runs: ${running} rodando, ${completed} completados, ${failed} falharam`;
+}
 
 export async function openAiGetRunStatus(
 	threadId: string,
 	runId: string
 ): Promise<RunStatus> {
-	const run = await client.beta.threads.runs.retrieve(threadId, runId);
+	console.log(
+		`🔍 [GEMINI] openAiGetRunStatus chamada para run ${runId} no thread ${threadId}`
+	);
 
-	if (run.status === "completed") {
-		return "completed";
-	} else if (run.status === "failed") {
-		return "failed";
-	} else {
-		return "running";
+	// Validações de entrada
+	if (!threadId || typeof threadId !== "string") {
+		throw new Error("threadId deve ser uma string válida");
 	}
+	if (!runId || typeof runId !== "string") {
+		throw new Error("runId deve ser uma string válida");
+	}
+
+	// Limpa runs e mensagens antigas antes de verificar
+	cleanupOldRuns();
+	cleanupOldMessages();
+
+	// Verifica o status do run específico
+	const run = runStore[runId];
+	console.log(`📋 [GEMINI] Run encontrado no store:`, run);
+
+	if (!run) {
+		console.error(`❌ [GEMINI] Run ${runId} não encontrado no store`);
+		console.log(`🔍 [GEMINI] Runs disponíveis:`, Object.keys(runStore));
+		return "failed";
+	}
+
+	console.log(`📊 [GEMINI] Status atual do run: ${run.status}`);
+
+	// Se o run foi marcado como completado ou falhou, retorna o status
+	if (run.status === "completed" || run.status === "failed") {
+		console.log(
+			`✅ [GEMINI] Run ${runId} já finalizado com status: ${run.status}`
+		);
+		return run.status;
+	}
+
+	// Se ainda está rodando, verifica se há resposta do assistente
+	console.log(
+		`🔍 [GEMINI] Verificando mensagens do assistente no thread ${threadId}...`
+	);
+	const messages = messageStore[threadId] || [];
+	console.log(`📨 [GEMINI] Total de mensagens no thread:`, messages.length);
+
+	const hasAssistantResponse = messages.some(
+		(msg) => msg.role === "assistant"
+	);
+	console.log(
+		`🤖 [GEMINI] Resposta do assistente encontrada:`,
+		hasAssistantResponse
+	);
+
+	if (hasAssistantResponse) {
+		// Atualiza o status do run para completado
+		run.status = "completed";
+		console.log(
+			`✅ [GEMINI] Run ${runId} completado - resposta encontrada`
+		);
+		return "completed";
+	}
+
+	// Verifica se o run está demorando muito (timeout configurável)
+	const runAge = Date.now() - run.createdAt;
+	console.log(`⏱️ [GEMINI] Idade do run: ${runAge}ms`);
+
+	if (runAge > GEMINI_TIMEOUT_MS) {
+		console.warn(`⚠️ [GEMINI] Run ${runId} expirou após ${runAge}ms`);
+		run.status = "failed";
+		return "failed";
+	}
+
+	// Log de debug para runs em execução
+	console.log(`⏳ [GEMINI] Run ${runId} ainda em execução (${runAge}ms)`);
+	return "running";
 }
 
-export async function openAiDeleteThread(threadId: string): Promise<void> {
-	await client.beta.threads.del(threadId);
+export async function openAiDeleteThread(
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	threadId: string
+): Promise<void> {
+	// Para Gemini, não precisamos fazer nada aqui
+	// Os threads são apenas IDs locais
 }
 
 export async function listAssistants(): Promise<AssistantData[]> {
@@ -222,9 +730,34 @@ export async function listAssistants(): Promise<AssistantData[]> {
 	}));
 }
 
-export function getAssistantInternalId(publicId: string): string | null {
-	if (!assistantCache[publicId]) return null;
-	return assistantCache[publicId].internalId;
+export async function getAssistantInternalId(
+	publicId: string
+): Promise<string | null> {
+	console.log(
+		`🔍 [GEMINI] getAssistantInternalId chamada com publicId: ${publicId}`
+	);
+
+	// Inicializa os assistentes se necessário
+	console.log(
+		`🔧 [GEMINI] Verificando se assistentes estão inicializados...`
+	);
+	await initializeAssistants();
+	console.log(`✅ [GEMINI] Assistentes inicializados`);
+
+	console.log(`🔍 [GEMINI] Cache atual:`, Object.keys(assistantCache));
+
+	if (!assistantCache[publicId]) {
+		console.log(
+			`❌ [GEMINI] Assistente ${publicId} não encontrado no cache`
+		);
+		return null;
+	}
+
+	const internalId = assistantCache[publicId].internalId;
+	console.log(
+		`✅ [GEMINI] Assistente ${publicId} encontrado, internalId: ${internalId}`
+	);
+	return internalId;
 }
 
 export function getAssistantByPublicId(publicId: string): AssistantData | null {
@@ -267,3 +800,331 @@ export async function getDefaultAssistant(): Promise<
 
 	return assistantCache[publicId];
 }
+
+// Função auxiliar para gerar resposta do Gemini com retry
+export async function generateGeminiResponseWithRetry(
+	modelNameOrId: string,
+	messages: { role: string; content: string }[],
+	threadId?: string,
+	assistantId?: string
+): Promise<string> {
+	let lastError: Error | null = null;
+
+	for (let attempt = 1; attempt <= GEMINI_MAX_RETRIES; attempt++) {
+		try {
+			console.log(
+				`🔄 [GEMINI] Tentativa ${attempt}/${GEMINI_MAX_RETRIES} para generateGeminiResponse`
+			);
+
+			const result = await generateGeminiResponse(
+				modelNameOrId,
+				messages,
+				threadId,
+				assistantId
+			);
+
+			if (attempt > 1) {
+				console.log(`✅ [GEMINI] Sucesso na tentativa ${attempt}`);
+			}
+
+			return result;
+		} catch (error) {
+			lastError =
+				error instanceof Error ? error : new Error(String(error));
+			console.warn(
+				`⚠️ [GEMINI] Tentativa ${attempt} falhou:`,
+				lastError.message
+			);
+
+			if (attempt < GEMINI_MAX_RETRIES) {
+				console.log(
+					`⏳ [GEMINI] Aguardando ${GEMINI_RETRY_DELAY_MS}ms antes da próxima tentativa...`
+				);
+				await new Promise((resolve) =>
+					setTimeout(resolve, GEMINI_RETRY_DELAY_MS)
+				);
+			}
+		}
+	}
+
+	console.error(
+		`💥 [GEMINI] Todas as ${GEMINI_MAX_RETRIES} tentativas falharam`
+	);
+	throw (
+		lastError ||
+		new Error("Falha ao gerar resposta após múltiplas tentativas")
+	);
+}
+
+// Função auxiliar para gerar resposta do Gemini
+export async function generateGeminiResponse(
+	modelNameOrId: string,
+	messages: { role: string; content: string }[],
+	threadId?: string,
+	assistantId?: string
+): Promise<string> {
+	console.log(`🎯 [GEMINI] generateGeminiResponse chamada com:`, {
+		modelNameOrId,
+		messagesCount: messages.length,
+		threadId,
+		assistantId,
+	});
+
+	// Validações de entrada
+	if (!modelNameOrId || typeof modelNameOrId !== "string") {
+		throw new Error("modelNameOrId deve ser uma string válida");
+	}
+	if (!Array.isArray(messages) || messages.length === 0) {
+		throw new Error("messages deve ser um array não vazio");
+	}
+
+	// Determina se é um ID público ou nome de modelo
+	let actualModelName: string;
+	let actualAssistantId: string | undefined = assistantId;
+
+	// Verifica se é um ID público (número)
+	if (/^\d+$/.test(modelNameOrId)) {
+		// É um ID público, busca o modelo correspondente
+		await initializeAssistants();
+		const assistant = assistantCache[modelNameOrId];
+		if (!assistant) {
+			throw new Error(
+				`Assistente com ID ${modelNameOrId} não encontrado no cache`
+			);
+		}
+		actualModelName = assistant.internalId;
+		actualAssistantId = modelNameOrId; // Usa o ID público como assistantId
+		console.log(
+			`🔍 [GEMINI] ID público ${modelNameOrId} mapeado para modelo ${actualModelName}`
+		);
+	} else {
+		// É um nome de modelo, verifica se existe
+		await initializeAssistants();
+		const publicId = internalIdToPublicMap[modelNameOrId];
+		if (!publicId) {
+			throw new Error(`Modelo ${modelNameOrId} não encontrado no cache`);
+		}
+		actualModelName = modelNameOrId;
+		actualAssistantId = actualAssistantId || publicId; // Usa o ID público se não foi fornecido
+		console.log(
+			`🔍 [GEMINI] Modelo ${modelNameOrId} mapeado para ID público ${publicId}`
+		);
+	}
+
+	try {
+		console.log(`🔑 [GEMINI] Obtendo cliente Gemini...`);
+		const client = getGeminiClient();
+		console.log(`✅ [GEMINI] Cliente Gemini obtido com sucesso`);
+
+		console.log(`🤖 [GEMINI] Obtendo modelo: ${actualModelName}`);
+		const model = client.getGenerativeModel({
+			model: actualModelName,
+		});
+		console.log(`✅ [GEMINI] Modelo obtido: ${actualModelName}`);
+
+		// Converte as mensagens para o formato do Gemini
+		console.log(`📝 [GEMINI] Convertendo mensagens para formato Gemini...`);
+		const geminiMessages = messages.map((msg) => ({
+			role: msg.role === "user" ? "user" : "model",
+			parts: [{ text: msg.content }],
+		}));
+		console.log(
+			`📝 [GEMINI] Mensagens convertidas para formato Gemini:`,
+			geminiMessages.length
+		);
+
+		console.log(`🔄 [GEMINI] Chamando API do Gemini...`);
+		console.log(`📤 [GEMINI] Dados enviados:`, {
+			model: actualModelName,
+			messages: geminiMessages.map((m) => ({
+				role: m.role,
+				content: m.parts[0].text,
+			})),
+		});
+
+		// Adiciona timeout para a chamada da API
+		const timeoutPromise = new Promise<never>((_, reject) => {
+			setTimeout(
+				() => reject(new Error("Timeout da API Gemini")),
+				GEMINI_TIMEOUT_MS
+			);
+		});
+
+		const apiPromise = model.generateContent({
+			contents: geminiMessages,
+		});
+
+		const result = await Promise.race([apiPromise, timeoutPromise]);
+
+		console.log(`📥 [GEMINI] Resposta bruta recebida do Gemini`);
+		const response = await result.response;
+		console.log(`📥 [GEMINI] Response processado`);
+
+		const responseText = response.text();
+		console.log(
+			`✅ [GEMINI] Resposta recebida do Gemini (${responseText.length} caracteres)`
+		);
+
+		// Se temos threadId e assistantId, salva a resposta no histórico
+		if (threadId && actualAssistantId) {
+			console.log(`💾 [GEMINI] Salvando resposta no histórico...`);
+			await addAssistantMessageToThread(
+				threadId,
+				actualAssistantId,
+				responseText
+			);
+			console.log(`✅ [GEMINI] Resposta salva no histórico`);
+		}
+
+		return responseText;
+	} catch (error) {
+		console.error("❌ [GEMINI] Erro ao gerar resposta:", error);
+		console.error(
+			"🚨 [GEMINI] Stack trace:",
+			error instanceof Error ? error.stack : "N/A"
+		);
+		console.error("🔍 [GEMINI] Detalhes do erro:", {
+			modelNameOrId,
+			actualModelName,
+			messagesCount: messages.length,
+			threadId,
+			actualAssistantId,
+			errorName: error instanceof Error ? error.name : "Unknown",
+			errorMessage: error instanceof Error ? error.message : "Unknown",
+		});
+
+		// Re-throw com contexto adicional
+		if (error instanceof Error) {
+			throw new Error(
+				`Falha ao gerar resposta do Gemini: ${error.message}`
+			);
+		} else {
+			throw new Error("Falha ao gerar resposta do Gemini");
+		}
+	}
+}
+
+// Função para obter estatísticas de uso
+export function getUsageStats(): {
+	totalThreads: number;
+	totalMessages: number;
+	totalRuns: number;
+	activeRuns: number;
+} {
+	const totalThreads = Object.keys(threadStore).length;
+	const totalMessages = Object.values(messageStore).reduce(
+		(sum, messages) => sum + messages.length,
+		0
+	);
+	const totalRuns = Object.keys(runStore).length;
+	const activeRuns = Object.values(runStore).filter(
+		(run) => run.status === "running"
+	).length;
+
+	return {
+		totalThreads,
+		totalMessages,
+		totalRuns,
+		activeRuns,
+	};
+}
+
+// Função para limpeza manual de dados antigos
+export function cleanupOldData(): {
+	threadsRemoved: number;
+	messagesRemoved: number;
+	runsRemoved: number;
+} {
+	const beforeStats = getUsageStats();
+
+	cleanupOldRuns();
+	cleanupOldMessages();
+
+	const afterStats = getUsageStats();
+
+	return {
+		threadsRemoved: beforeStats.totalThreads - afterStats.totalThreads,
+		messagesRemoved: beforeStats.totalMessages - afterStats.totalMessages,
+		runsRemoved: beforeStats.totalRuns - afterStats.totalRuns,
+	};
+}
+
+// Função para buscar assistente por nome do modelo
+export async function getAssistantByModelName(
+	modelName: string
+): Promise<AssistantData | null> {
+	console.log(
+		`🔍 [GEMINI] getAssistantByModelName chamada com modelName: ${modelName}`
+	);
+
+	await initializeAssistants();
+
+	// Procura no cache por internalId (nome do modelo)
+	const publicId = internalIdToPublicMap[modelName];
+	if (!publicId || !assistantCache[publicId]) {
+		console.log(`❌ [GEMINI] Modelo ${modelName} não encontrado no cache`);
+		console.log(
+			`🔍 [GEMINI] Modelos disponíveis:`,
+			Object.keys(internalIdToPublicMap)
+		);
+		return null;
+	}
+
+	console.log(
+		`✅ [GEMINI] Modelo ${modelName} encontrado, publicId: ${publicId}`
+	);
+	return assistantCache[publicId];
+}
+
+// Função para obter o ID público de um modelo
+export async function getPublicIdByModelName(
+	modelName: string
+): Promise<string | null> {
+	console.log(
+		`🔍 [GEMINI] getPublicIdByModelName chamada com modelName: ${modelName}`
+	);
+
+	await initializeAssistants();
+
+	const publicId = internalIdToPublicMap[modelName];
+	if (!publicId) {
+		console.log(
+			`❌ [GEMINI] Modelo ${modelName} não encontrado no mapeamento`
+		);
+		return null;
+	}
+
+	console.log(
+		`✅ [GEMINI] Modelo ${modelName} mapeado para publicId: ${publicId}`
+	);
+	return publicId;
+}
+
+// Função para listar todos os modelos disponíveis
+export async function listAvailableModels(): Promise<
+	Array<{ publicId: string; modelName: string; displayName: string }>
+> {
+	await initializeAssistants();
+
+	return Object.entries(internalIdToPublicMap).map(
+		([modelName, publicId]) => ({
+			publicId,
+			modelName,
+			displayName: getModelDisplayName(modelName),
+		})
+	);
+}
+
+// Função para debug do cache
+export function debugAssistantCache(): {
+	assistantCache: Record<string, AssistantData & { internalId: string }>;
+	internalIdToPublicMap: Record<string, string>;
+	assistantsInitialized: boolean;
+} {
+	return {
+		assistantCache,
+		internalIdToPublicMap,
+		assistantsInitialized,
+	};
+}
+

@@ -10,11 +10,10 @@ import {
 	AssistantMessageData,
 	ChatMessage,
 	OptimisticUserMessageData,
-	RunStatus,
 	UserMessageData,
 } from "@/server/clients/openai";
 import Image from "next/image";
-import { Suspense, useEffect, useOptimistic, useRef } from "react";
+import { Suspense, useEffect, useOptimistic, useRef, useState } from "react";
 import Markdown from "react-markdown";
 
 interface ChatProps {
@@ -23,8 +22,8 @@ interface ChatProps {
 
 function UserMessage(data: UserMessageData | OptimisticUserMessageData) {
 	return (
-		<div className="w-full flex justify-end">
-			<div className="flex items-center justify-end max-w-[70%] rounded-3xl px-5 py-2.5 bg-cGray text-white">
+		<div className="w-full flex justify-end pt-5">
+			<div className="flex items-center justify-end max-w-[70%] rounded-3xl px-5 py-2.5 bg-purple-900 text-white">
 				<div className="whitespace-pre-wrap break-words leading-7 w-full">
 					{data.content}
 				</div>
@@ -134,13 +133,81 @@ export default function Chat({ conversationId, agent, messages }: ChatProps) {
 		return [...state, ...newMessage];
 	});
 
+	const [currentRunId, setCurrentRunId] = useState<string | null>(null);
+	const [isProcessing, setIsProcessing] = useState(false);
+
+	// Polling para verificar status do run
+	useEffect(() => {
+		if (!currentRunId || !isProcessing) return;
+
+		let timeoutId: NodeJS.Timeout;
+		let isActive = true;
+		let pollCount = 0;
+		const MAX_POLLS = 60; // Máximo de 60 tentativas (1 minuto)
+
+		const pollStatus = async () => {
+			if (!isActive || pollCount >= MAX_POLLS) {
+				if (pollCount >= MAX_POLLS) {
+					console.warn(
+						"⚠️ [CHAT] Timeout máximo atingido para o run"
+					);
+					setIsProcessing(false);
+					setCurrentRunId(null);
+				}
+				return;
+			}
+
+			pollCount++;
+
+			try {
+				const result = await getRunStatusChat(
+					conversationId,
+					currentRunId
+				);
+
+				if (result.status === "completed") {
+					setIsProcessing(false);
+					setCurrentRunId(null);
+					// Recarrega a página para mostrar as novas mensagens
+					window.location.reload();
+				} else if (result.status === "failed") {
+					setIsProcessing(false);
+					setCurrentRunId(null);
+					console.error("❌ [CHAT] Run falhou");
+				}
+				// Se ainda está rodando, agenda próxima verificação
+				else if (result.status === "running") {
+					timeoutId = setTimeout(pollStatus, 1000);
+				}
+			} catch (error) {
+				console.error("❌ [CHAT] Erro ao verificar status:", error);
+				setIsProcessing(false);
+				setCurrentRunId(null);
+			}
+		};
+
+		// Inicia o polling
+		pollStatus();
+
+		// Cleanup function
+		return () => {
+			isActive = false;
+			if (timeoutId) {
+				clearTimeout(timeoutId);
+			}
+		};
+	}, [currentRunId, isProcessing, conversationId]);
+
 	const handleSubmit = async (formData: FormData) => {
 		const message = formData.get("message") as string;
 
-		if (!agent) {
+		if (!agent || isProcessing) {
 			return;
 		}
 
+		setIsProcessing(true);
+
+		// Adiciona mensagem otimista
 		addOptimisticMessage([
 			{
 				content: message,
@@ -149,23 +216,34 @@ export default function Chat({ conversationId, agent, messages }: ChatProps) {
 			},
 		]);
 
-		const result = await sendConversationMessage(
-			conversationId,
-			formData,
-			agent.id,
-		);
+		try {
+			const result = await sendConversationMessage(
+				conversationId,
+				formData,
+				agent.id
+			);
 
-		let status: RunStatus = "running";
-		while (status === "running") {
-			await new Promise((resolve) => setTimeout(resolve, 1000));
-
-			if ("conversationId" in result && "runId" in result) {
-				const runStatusResult = await getRunStatusChat(
-					result.conversationId,
-					result.runId
+			if ("error" in result) {
+				console.error(
+					"❌ [CHAT] Erro ao enviar mensagem:",
+					result.error
 				);
-				status = runStatusResult.status;
+				console.error("🔍 Detalhes do erro:", {
+					type: result.error.type,
+					details: result.error.details,
+					fullError: result.error,
+				});
+				setIsProcessing(false);
+				return;
 			}
+
+			if ("runId" in result) {
+				setCurrentRunId(result.runId);
+				// O isProcessing já está true, então o polling começará automaticamente
+			}
+		} catch (error) {
+			console.error("❌ [CHAT] Erro inesperado:", error);
+			setIsProcessing(false);
 		}
 	};
 
@@ -183,3 +261,4 @@ export default function Chat({ conversationId, agent, messages }: ChatProps) {
 		</>
 	);
 }
+

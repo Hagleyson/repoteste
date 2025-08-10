@@ -3,7 +3,7 @@
 	"version": "1.0.2",
 	"private": true,
 	"scripts": {
-		"dev": "next dev --turbopack",
+		"dev": "next dev",
 		"build": "next build",
 		"start": "next start",
 		"start:staging": "cross-env FORCE_LOCAL_ENV=yes next start",
@@ -19,6 +19,7 @@
 		"@aws-sdk/credential-providers": "^3.699.0",
 		"@aws-sdk/lib-dynamodb": "^3.826.0",
 		"@aws-sdk/util-dynamodb": "^3.826.0",
+		"@google/generative-ai": "^0.24.1",
 		"@smithy/shared-ini-file-loader": "^3.1.11",
 		"@smithy/smithy-client": "^4.2.4",
 		"cross-env": "^7.0.3",

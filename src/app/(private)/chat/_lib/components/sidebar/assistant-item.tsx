@@ -34,3 +34,4 @@ export function AssistantItem({ id, name }: AssistantItemProps) {
 		</Link>
 	);
 }
+

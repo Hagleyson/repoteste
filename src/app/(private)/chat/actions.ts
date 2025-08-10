@@ -89,12 +89,13 @@ export async function createConversation(formData: FormData): Promise<
 
 		const threadData = await openAiCreateThread(userId, initialUserMessage);
 		const defaultAssistant = await getDefaultAssistant();
-		const agentInternalId = getAssistantInternalId(
+		const agentInternalId = await getAssistantInternalId(
 			initialAgent || defaultAssistant.id
 		);
-
 		if (!agentInternalId) {
-			throw new Error("Invalid agent");
+			return {
+				error: "Invalid agent",
+			};
 		}
 
 		const agent = await getAssistantByInternalId(agentInternalId);
@@ -212,7 +213,7 @@ export async function sendConversationMessage(
 		return buildStateErrorResponse(error);
 	}
 
-	const agentInternalId = getAssistantInternalId(agent);
+	const agentInternalId = await getAssistantInternalId(agent);
 	if (!agentInternalId) {
 		const error = buildActionErrorResponse("invalid_input", [
 			{ message: "Invalid agent" },

@@ -164,38 +164,78 @@ export async function dynamodbCreateConversation(
 export async function dynamodbCheckUserConversation(
 	userId: string
 ): Promise<ConversationData | undefined> {
-	const command = new QueryCommand({
-		TableName: CONVERSATION_TABLE,
-		KeyConditionExpression: "UserId = :userId",
-		ExpressionAttributeValues: {
-			":userId": { S: userId },
-		},
-	});
-
-	const { Items, Count } = await client.send(command);
-
-	if (Count === 0 || !Items) {
-		return undefined;
+	// Validação do userId
+	if (!userId || userId.trim() === "") {
+		console.error(
+			"❌ [DYNAMODB] dynamodbCheckUserConversation: userId inválido:",
+			userId
+		);
+		throw new Error("userId não pode ser vazio ou nulo");
 	}
 
-	const item = Items[0];
-	const defaultAssistant = await getDefaultAssistant();
+	console.log(`🔍 [DYNAMODB] Verificando conversa para usuário: ${userId}`);
 
-	const assistantId = item.AssistantId?.S || defaultAssistant.internalId;
-	let assistantMask = await getAssistantByInternalId(assistantId);
+	try {
+		const command = new QueryCommand({
+			TableName: CONVERSATION_TABLE,
+			KeyConditionExpression: "UserId = :userId",
+			ExpressionAttributeValues: {
+				":userId": { S: userId },
+			},
+		});
 
-	if (!assistantMask) {
-		assistantMask = defaultAssistant;
+		console.log(`📡 [DYNAMODB] Enviando comando para DynamoDB...`);
+		const { Items, Count } = await client.send(command);
+		console.log(
+			`✅ [DYNAMODB] Resposta recebida: ${Count} itens encontrados`
+		);
+
+		if (Count === 0 || !Items) {
+			console.log(
+				`📭 [DYNAMODB] Nenhuma conversa encontrada para usuário ${userId}`
+			);
+			return undefined;
+		}
+
+		const item = Items[0];
+		console.log(`📋 [DYNAMODB] Item encontrado:`, {
+			conversationId: item.ConversationId?.S,
+			threadId: item.ThreadId?.S,
+			assistantId: item.AssistantId?.S,
+		});
+
+		const defaultAssistant = await getDefaultAssistant();
+		const assistantId = item.AssistantId?.S || defaultAssistant.internalId;
+		let assistantMask = await getAssistantByInternalId(assistantId);
+
+		if (!assistantMask) {
+			console.log(
+				`⚠️ [DYNAMODB] Assistente não encontrado, usando padrão`
+			);
+			assistantMask = defaultAssistant;
+		}
+
+		const conversationData = {
+			userId: userId,
+			assistantId: assistantMask.id,
+			conversationId: item.ConversationId.S!.toString(),
+			creationTimestamp: Number(item.CreationTimestamp.N),
+			threadId: item.ThreadId.S!.toString(),
+			name: item.ConversationName.S!.toString(),
+		};
+
+		console.log(
+			`✅ [DYNAMODB] Conversa retornada com sucesso:`,
+			conversationData
+		);
+		return conversationData;
+	} catch (error) {
+		console.error(
+			`💥 [DYNAMODB] Erro ao verificar conversa do usuário ${userId}:`,
+			error
+		);
+		throw error;
 	}
-
-	return {
-		userId: userId,
-		assistantId: assistantMask.id,
-		conversationId: item.ConversationId.S!.toString(),
-		creationTimestamp: Number(item.CreationTimestamp.N),
-		threadId: item.ThreadId.S!.toString(),
-		name: item.ConversationName.S!.toString(),
-	};
 }
 
 export async function dynamodbGetConversation(

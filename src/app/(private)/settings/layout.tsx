@@ -12,7 +12,10 @@ export default async function SettingsLayout({
 				<div className="flex gap-5">
 					<h1 className="text-2xl font-bold">Configurações</h1>
 				</div>
-				<Link href={"/chat"} className={`btn btn-info`}>
+				<Link
+					href={"/chat"}
+					className={`btn btn-info bg-purple-900 border-purple-900 hover:bg-purple-700 hover:border-purple-700 text-[#A6ADBB]`}
+				>
 					Acessar Metodo Alfa IA
 				</Link>
 			</div>
@@ -28,7 +31,6 @@ export default async function SettingsLayout({
 					</p>
 					<div className="modal-action">
 						<form method="dialog">
-							{/* if there is a button in form, it will close the modal */}
 							<button className="btn">Close</button>
 						</form>
 					</div>
@@ -37,3 +39,4 @@ export default async function SettingsLayout({
 		</div>
 	);
 }
+

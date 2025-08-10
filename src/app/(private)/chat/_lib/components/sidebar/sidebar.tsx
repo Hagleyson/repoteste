@@ -22,7 +22,7 @@ export default async function Sidebar() {
 	console.log("🔍 userId:", userId);
 
 	return (
-		<nav className="bg-base-200 flex flex-col menu text-base-content h-screen w-80 p-4 overflow-hidden">
+		<nav className="bg-purple-900 flex flex-col menu text-base-content h-screen w-80 p-4 overflow-hidden">
 			<div className="flex flex-col flex-1 size-full">
 				<ul className="flex gap-4 items-center">
 					<li className="w-full flex items-center">
@@ -47,31 +47,6 @@ export default async function Sidebar() {
 				<div className="divider"></div>
 
 				<ul className="flex flex-col gap-2">
-					{/* <SidebarLink */}
-					{/* 	href={"/chat?agent=1"} */}
-					{/* 	text={"Novo chat"} */}
-					{/* 	icon={<BsPencilSquare />} */}
-					{/* /> */}
-
-					{/* <SidebarLink */}
-					{/* 	text={"Como usar"} */}
-					{/* 	href={"/chat/how-to-use"} */}
-					{/* 	icon={<BsQuestionCircleFill />} */}
-					{/* /> */}
-					{/**/}
-					{/* <li> */}
-					{/* 	<Link */}
-					{/* 		href={ */}
-					{/* 			"https://drive.google.com/drive/folders/1-7bPaJzPKJr5fScbkWzO_HJkADAC17_v?usp=sharing" */}
-					{/* 		} */}
-					{/* 		target="_blank" */}
-					{/* 		className="flex gap-2 text-base items-center px-4 py-2" */}
-					{/* 	> */}
-					{/* 		<FaRegFolderOpen className="size-5" /> */}
-					{/* 		Material de Apoio */}
-					{/* 	</Link> */}
-					{/* </li> */}
-
 					<li>
 						<a
 							href="https://theresanaiforthat.com/"

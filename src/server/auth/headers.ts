@@ -22,11 +22,40 @@ export function addAuthenticatedUserHeaders(
 export function getAuthenticatedUserDataFromHeaders(
 	headers: Headers
 ): AuthenticatedUserData {
-	return {
-		id: headers.get(USER_ID_HEADER)!,
-		email: headers.get(USER_EMAIL_HEADER)!,
-		name: headers.get(USER_NAME_HEADER)!,
-		hasAccess: headers.get(USER_HAS_ACCESS_HEADER)!,
+	const userId = headers.get(USER_ID_HEADER);
+	const email = headers.get(USER_EMAIL_HEADER);
+	const name = headers.get(USER_NAME_HEADER);
+	const hasAccess = headers.get(USER_HAS_ACCESS_HEADER);
+
+	// Validação dos headers
+	if (!userId || !email || !name || !hasAccess) {
+		console.error("❌ [HEADERS] Headers de autenticação incompletos:", {
+			userId: !!userId,
+			email: !!email,
+			name: !!name,
+			hasAccess: !!hasAccess,
+		});
+		console.error(
+			"🔍 [HEADERS] Headers disponíveis:",
+			Array.from(headers.entries())
+		);
+		throw new Error("Headers de autenticação incompletos ou inválidos");
+	}
+
+	const userData = {
+		id: userId,
+		email: email,
+		name: name,
+		hasAccess: hasAccess === "true",
 	};
+
+	console.log("✅ [HEADERS] Dados do usuário extraídos com sucesso:", {
+		id: userData.id,
+		email: userData.email,
+		name: userData.name,
+		hasAccess: userData.hasAccess,
+	});
+
+	return userData;
 }
 
