@@ -7,12 +7,14 @@ interface ConversationFormProps {
 	onSubmit: (formData: FormData) => Promise<void>;
 	placeholder: string;
 	errors?: string[];
+	disabled?: boolean;
 }
 
 export default function ConversationForm({
 	errors,
 	placeholder,
 	onSubmit,
+	disabled = false,
 }: ConversationFormProps) {
 	const [pending, startTransition] = useTransition();
 
@@ -24,6 +26,8 @@ export default function ConversationForm({
 		useAutoResizeTextarea();
 
 	const sendMessage = () => {
+		if (disabled || pending) return;
+
 		startTransition(async () => {
 			const formData = new FormData();
 			formData.append("message", value);
@@ -43,7 +47,7 @@ export default function ConversationForm({
 	};
 
 	const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-		if (e.key === "Enter" && !e.shiftKey && !pending) {
+		if (e.key === "Enter" && !e.shiftKey && !pending && !disabled) {
 			e.preventDefault();
 			sendMessage();
 		}
@@ -63,8 +67,8 @@ export default function ConversationForm({
 				ref={textareaRef}
 				name="message"
 				value={value}
-				className={`textarea textarea-bordered max-h-80 flex-1 w-full text-base resize-none ${hasError && "textarea-error"} ${pending && "textarea-disabled"} bg-purple-900`}
-				readOnly={pending}
+				className={`textarea textarea-bordered max-h-80 flex-1 w-full text-base resize-none ${hasError && "textarea-error"} ${(pending || disabled) && "textarea-disabled"} bg-purple-900`}
+				readOnly={pending || disabled}
 				placeholder={placeholder}
 				onKeyDown={handleKeyDown}
 				onChange={handleChange}
@@ -72,8 +76,8 @@ export default function ConversationForm({
 			<button
 				data-theme="light"
 				type="submit"
-				disabled={pending}
-				className={`btn btn-circle ${pending && "btn-disabled"}`}
+				disabled={pending || disabled}
+				className={`btn btn-circle ${(pending || disabled) && "btn-disabled"}`}
 			>
 				{pending ? (
 					<span className="loading loading-spinner text-cBlue"></span>

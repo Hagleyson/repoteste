@@ -74,8 +74,8 @@ export default function LandingPage() {
 					</h2>
 					<div className="bg-purple-800/80 rounded-xl shadow-purple p-8 mb-12 border border-luxury-teal/20">
 						<p className="text-lg mb-6 text-purple-200">
-							Você já tentou usar ChatGPT mas não sabe como
-							transformar isso em dinheiro?
+							Você já tentou usar Gemini não sabe como transformar
+							isso em dinheiro?
 						</p>
 						<p className="text-lg mb-6 text-purple-200">
 							Todo mundo fala que IA é o futuro...
@@ -298,7 +298,7 @@ export default function LandingPage() {
 				<div className="grid md:grid-cols-3 gap-6">
 					<div className="animate-on-scroll">
 						<Testimonial
-							quote="Eu só sabia usar o ChatGPT para tarefas básicas. Em 3 semanas usando o CATALIZADORES, criei um serviço de criação de conteúdo que já me rendeu R$1.200 no primeiro mês."
+							quote="Eu só sabia usar o Geminipara tarefas básicas. Em 3 semanas usando o CATALIZADORES, criei um serviço de criação de conteúdo que já me rendeu R$1.200 no primeiro mês."
 							author="Maria"
 							role="42 anos, professora"
 						/>

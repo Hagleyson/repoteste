@@ -3,7 +3,7 @@
 import React, { Suspense } from "react";
 import Chat from "@/app/(private)/chat/[id]/chat";
 import { getConversationMessages } from "@/app/(private)/chat/actions";
-import { getAssistantByPublicId } from "@/server/clients/openai";
+import { getAssistantByPublicId } from "@/server/clients/gemini";
 
 export default async function ChatPage({
 	params,
@@ -25,3 +25,4 @@ export default async function ChatPage({
 		</div>
 	);
 }
+

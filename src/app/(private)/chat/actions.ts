@@ -23,7 +23,7 @@ import {
 	openAiGetRunStatus,
 	openAiProcessAssistantResponse,
 	RunStatus,
-} from "@/server/clients/openai";
+} from "@/server/clients/gemini";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect, RedirectType } from "next/navigation";

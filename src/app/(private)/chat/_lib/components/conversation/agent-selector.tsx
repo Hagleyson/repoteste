@@ -1,6 +1,6 @@
 "use client";
 
-import { AssistantData } from "@/server/clients/openai";
+import { AssistantData } from "@/server/clients/gemini";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BiSolidDownArrow } from "react-icons/bi";
 
@@ -53,3 +53,4 @@ export default function AssistantSelector({
 		</div>
 	);
 }
+

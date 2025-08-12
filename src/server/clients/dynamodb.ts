@@ -2,7 +2,7 @@ import {
 	getAssistantByInternalId,
 	getDefaultAssistant,
 	ThreadData,
-} from "@/server/clients/openai";
+} from "@/server/clients/gemini";
 import {
 	DynamoDBClient,
 	GetItemCommand,
@@ -270,7 +270,7 @@ export async function dynamodbGetConversation(
 
 	const defaultAssistant = await getDefaultAssistant();
 
-	let assistantId = Item.AssistantId?.S || defaultAssistant.id;
+	const assistantId = Item.AssistantId?.S || defaultAssistant.id;
 
 	return {
 		userId: userId,

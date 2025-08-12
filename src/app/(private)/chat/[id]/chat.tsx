@@ -1,38 +1,38 @@
 "use client";
 
-import ConversationForm from "@/app/(private)/chat/_lib/components/conversation/conversation-form";
+import { useState, useEffect, useRef } from "react";
+import { ChatMessage, AssistantData } from "@/server/clients/gemini";
 import {
-	getRunStatusChat,
 	sendConversationMessage,
+	getRunStatusChat,
 } from "@/app/(private)/chat/actions";
-import {
-	AssistantData,
-	AssistantMessageData,
-	ChatMessage,
-	OptimisticUserMessageData,
-	UserMessageData,
-} from "@/server/clients/openai";
+import ConversationForm from "@/app/(private)/chat/_lib/components/conversation/conversation-form";
+import { useMessages } from "@/app/(private)/chat/_lib/hooks/useMessages";
+import { Suspense } from "react";
 import Image from "next/image";
-import { Suspense, useEffect, useOptimistic, useRef, useState } from "react";
 import Markdown from "react-markdown";
 
 interface ChatProps {
+	conversationId: string;
+	agent: AssistantData | undefined;
 	messages: ChatMessage[];
 }
 
-function UserMessage(data: UserMessageData | OptimisticUserMessageData) {
+// Componente para mensagem do usuário
+function UserMessage({ content }: { content: string }) {
 	return (
 		<div className="w-full flex justify-end pt-5">
 			<div className="flex items-center justify-end max-w-[70%] rounded-3xl px-5 py-2.5 bg-purple-900 text-white">
 				<div className="whitespace-pre-wrap break-words leading-7 w-full">
-					{data.content}
+					{content}
 				</div>
 			</div>
 		</div>
 	);
 }
 
-function AssistantMessage(data: AssistantMessageData) {
+// Componente para mensagem do assistente
+function AssistantMessage({ content }: { content: string }) {
 	return (
 		<div className="flex gap-3 items-start justify-start">
 			<Image
@@ -82,20 +82,15 @@ function AssistantMessage(data: AssistantMessageData) {
 						),
 					}}
 				>
-					{data.content}
+					{content}
 				</Markdown>
 			</div>
 		</div>
 	);
 }
 
-interface ChatProps {
-	conversationId: string;
-	agent: AssistantData | null;
-	messages: ChatMessage[];
-}
-
-function MessageList({ messages }: Pick<ChatProps, "messages">) {
+// Componente para lista de mensagens
+function MessageList({ messages }: { messages: ChatMessage[] }) {
 	const messagesEndRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
@@ -112,12 +107,26 @@ function MessageList({ messages }: Pick<ChatProps, "messages">) {
 						Digite algo para iniciar uma conversa
 					</div>
 				)}
-				{messages.map((m: ChatMessage, index: number) => {
-					if (m.role === "user" || m.role === "user-optimistic") {
-						return <UserMessage key={index} {...m} />;
-					} else if (m.role === "assistant") {
-						return <AssistantMessage key={index} {...m} />;
+				{messages.map((message: ChatMessage, index: number) => {
+					if (
+						message.role === "user" ||
+						message.role === "user-optimistic"
+					) {
+						return (
+							<UserMessage
+								key={index}
+								content={message.content}
+							/>
+						);
+					} else if (message.role === "assistant") {
+						return (
+							<AssistantMessage
+								key={index}
+								content={message.content}
+							/>
+						);
 					}
+					return null;
 				})}
 				<div ref={messagesEndRef}></div>
 			</div>
@@ -126,12 +135,11 @@ function MessageList({ messages }: Pick<ChatProps, "messages">) {
 }
 
 export default function Chat({ conversationId, agent, messages }: ChatProps) {
-	const [optimisticMessages, addOptimisticMessage] = useOptimistic<
-		ChatMessage[],
-		ChatMessage[]
-	>(messages, (state, newMessage) => {
-		return [...state, ...newMessage];
-	});
+	const {
+		messages: currentMessages,
+		refreshMessages,
+		addOptimisticMessage,
+	} = useMessages({ initialMessages: messages, conversationId });
 
 	const [currentRunId, setCurrentRunId] = useState<string | null>(null);
 	const [isProcessing, setIsProcessing] = useState(false);
@@ -168,8 +176,9 @@ export default function Chat({ conversationId, agent, messages }: ChatProps) {
 				if (result.status === "completed") {
 					setIsProcessing(false);
 					setCurrentRunId(null);
-					// Recarrega a página para mostrar as novas mensagens
-					window.location.reload();
+
+					// Buscar mensagens atualizadas sem recarregar a página
+					await refreshMessages();
 				} else if (result.status === "failed") {
 					setIsProcessing(false);
 					setCurrentRunId(null);
@@ -196,7 +205,7 @@ export default function Chat({ conversationId, agent, messages }: ChatProps) {
 				clearTimeout(timeoutId);
 			}
 		};
-	}, [currentRunId, isProcessing, conversationId]);
+	}, [currentRunId, isProcessing, conversationId, refreshMessages]);
 
 	const handleSubmit = async (formData: FormData) => {
 		const message = formData.get("message") as string;
@@ -208,13 +217,11 @@ export default function Chat({ conversationId, agent, messages }: ChatProps) {
 		setIsProcessing(true);
 
 		// Adiciona mensagem otimista
-		addOptimisticMessage([
-			{
-				content: message,
-				role: "user-optimistic",
-				id: "optimistic",
-			},
-		]);
+		addOptimisticMessage({
+			content: message,
+			role: "user-optimistic",
+			id: "optimistic",
+		});
 
 		try {
 			const result = await sendConversationMessage(
@@ -252,11 +259,12 @@ export default function Chat({ conversationId, agent, messages }: ChatProps) {
 	return (
 		<>
 			<Suspense fallback={"TESTE"}>
-				<MessageList messages={optimisticMessages} />
+				<MessageList messages={currentMessages} />
 			</Suspense>
 			<ConversationForm
 				placeholder={placeholder}
 				onSubmit={handleSubmit}
+				disabled={isProcessing}
 			/>
 		</>
 	);
