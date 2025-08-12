@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { ChatMessage, AssistantData } from "@/server/clients/gemini";
+import { ChatMessage } from "@/server/clients/gemini";
 import {
 	sendConversationMessage,
 	getRunStatusChat,
@@ -14,7 +14,8 @@ import Markdown from "react-markdown";
 
 interface ChatProps {
 	conversationId: string;
-	agent: AssistantData | undefined;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	agent: any;
 	messages: ChatMessage[];
 }
 
