@@ -8,6 +8,9 @@ import Countdown from "./landing-page/_components/Countdown";
 import FAQ from "./landing-page/_components/FAQ";
 import { useRouter } from "next/navigation";
 
+// Desabilita a geração estática para esta página
+export const dynamic = "force-dynamic";
+
 export default function LandingPage() {
 	const targetDate = new Date("Jul 20, 2025 23:59:59");
 

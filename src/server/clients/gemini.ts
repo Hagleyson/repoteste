@@ -225,11 +225,14 @@ async function initializeAssistants(): Promise<void> {
 }
 
 export async function openAiCreateThread(
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	ownerUserId: string,
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	initialUserMessage: string
 ): Promise<ThreadData> {
+	console.log(`🚀 [GEMINI] openAiCreateThread chamada com:`, {
+		ownerUserId,
+		messageLength: initialUserMessage.length,
+	});
+
 	// Para Gemini, criamos um ID único para o thread
 	const threadId = `thread_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
@@ -241,6 +244,30 @@ export async function openAiCreateThread(
 
 	// Inicializa o array de mensagens para este thread
 	messageStore[threadId] = [];
+
+	// Adiciona a mensagem inicial do usuário ao store local
+	const userMessage: UserMessageData = {
+		id: `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+		role: "user",
+		content: initialUserMessage.trim(),
+	};
+
+	messageStore[threadId].push(userMessage);
+	console.log(
+		`✅ [GEMINI] Thread ${threadId} criado com mensagem inicial do usuário`
+	);
+
+	// Salva a mensagem no DynamoDB
+	try {
+		await dynamodbSaveMessage(threadId, "user", initialUserMessage.trim());
+		console.log(`💾 [GEMINI] Mensagem inicial salva no DynamoDB`);
+	} catch (error) {
+		console.error(
+			`❌ [GEMINI] Erro ao salvar mensagem inicial no DynamoDB:`,
+			error
+		);
+		// Continuar mesmo se falhar no DynamoDB
+	}
 
 	return {
 		id: threadId,

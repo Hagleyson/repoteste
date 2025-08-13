@@ -16,7 +16,7 @@ export function AssistantItem({ id, name }: AssistantItemProps) {
 	return (
 		<Link
 			href={`/chat?agent=${id}`}
-			className={`p-4 py-6 border border-white/10 transition rounded-2xl flex items-center gap-3 ${
+			className={`p-4 py-6 border border-white/10 transition rounded-2xl flex items-start gap-3 ${
 				isSelected ? "bg-blue-400/20" : "hover:bg-gray-400/5"
 			}`}
 		>
@@ -25,11 +25,14 @@ export function AssistantItem({ id, name }: AssistantItemProps) {
 					{id === "1" ? "📝" : "💡"}
 				</span>
 			</div>
-			<div className="flex flex-col">
-				<span className="text-base truncate font-bold" title={name}>
+			<div className="flex flex-col min-w-0 flex-1">
+				<span
+					className="text-base font-bold break-words leading-tight"
+					title={name}
+				>
 					{name}
 				</span>
-				<span className="text-xs text-gray-300 truncate">
+				<span className="text-xs text-gray-300 truncate mt-1">
 					{id === "1" ? "Criação de Conteúdo" : "Iluminação Premium"}
 				</span>
 			</div>
