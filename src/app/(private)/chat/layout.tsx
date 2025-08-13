@@ -1,6 +1,7 @@
 "use server";
 
 import DeleteConversationDialog from "@/app/(private)/chat/_lib/components/modals/delete-conversation-dialog";
+import EditConversationNameDialog from "@/app/(private)/chat/_lib/components/modals/edit-conversation-name-dialog";
 import Sidebar from "@/app/(private)/chat/_lib/components/sidebar/sidebar";
 import { DialogContextProvider } from "@/app/(private)/chat/_lib/contexts/dialog-context";
 import { getAuthenticatedUserDataFromHeaders } from "@/server/auth/headers";
@@ -115,6 +116,7 @@ export default async function ChatLayout({
 			</div>
 
 			<DeleteConversationDialog />
+			<EditConversationNameDialog />
 		</DialogContextProvider>
 	);
 }

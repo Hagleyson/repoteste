@@ -334,6 +334,41 @@ export async function dynamodbListConversations(
 	return conversations;
 }
 
+export async function dynamodbUpdateConversationName(
+	userId: string,
+	conversationId: string,
+	newName: string
+): Promise<void> {
+	console.log(
+		`🔄 [DYNAMODB] Atualizando nome da conversa ${conversationId} para: ${newName}`
+	);
+
+	const command = new UpdateItemCommand({
+		TableName: CONVERSATION_TABLE,
+		Key: {
+			UserId: { S: userId },
+			ConversationId: { S: conversationId },
+		},
+		UpdateExpression: "SET ConversationName = :conversationName",
+		ExpressionAttributeValues: {
+			":conversationName": { S: newName },
+		},
+	});
+
+	try {
+		await client.send(command);
+		console.log(
+			`✅ [DYNAMODB] Nome da conversa ${conversationId} atualizado com sucesso`
+		);
+	} catch (error) {
+		console.error(
+			`❌ [DYNAMODB] Erro ao atualizar nome da conversa ${conversationId}:`,
+			error
+		);
+		throw error;
+	}
+}
+
 export async function dynamodbDeleteConversation(
 	userId: string,
 	conversationId: string
@@ -414,12 +449,18 @@ export async function dynamodbGetMessages(
 	});
 
 	try {
-		console.log(`🔍 [DYNAMODB] Executando query para thread ${threadId}...`);
+		console.log(
+			`🔍 [DYNAMODB] Executando query para thread ${threadId}...`
+		);
 		const { Items } = await client.send(command);
-		console.log(`📊 [DYNAMODB] Items retornados da query: ${Items?.length || 0}`);
+		console.log(
+			`📊 [DYNAMODB] Items retornados da query: ${Items?.length || 0}`
+		);
 
 		if (!Items || Items.length === 0) {
-			console.log(`⚠️ [DYNAMODB] Nenhum item retornado da query para thread ${threadId}`);
+			console.log(
+				`⚠️ [DYNAMODB] Nenhum item retornado da query para thread ${threadId}`
+			);
 			return [];
 		}
 
