@@ -59,7 +59,7 @@ export default async function Sidebar() {
 					</li>
 
 					<div className="w-full flex flex-col gap-2">
-						<p className="text-base text-gray-200">Agentes</p>
+						<p className="text-base text-gray-200">Prompts V2</p>
 						<AssistantList />
 					</div>
 				</ul>

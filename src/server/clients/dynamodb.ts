@@ -405,8 +405,7 @@ export async function dynamodbGetMessages(
 	const command = new QueryCommand({
 		TableName: CONVERSATION_TABLE,
 		KeyConditionExpression: "UserId = :userId",
-		FilterExpression:
-			"ThreadId = :threadId AND attribute_exists(MessageRole)",
+		FilterExpression: "ThreadId = :threadId",
 		ExpressionAttributeValues: {
 			":userId": { S: "system" },
 			":threadId": { S: threadId },
@@ -415,9 +414,12 @@ export async function dynamodbGetMessages(
 	});
 
 	try {
+		console.log(`🔍 [DYNAMODB] Executando query para thread ${threadId}...`);
 		const { Items } = await client.send(command);
+		console.log(`📊 [DYNAMODB] Items retornados da query: ${Items?.length || 0}`);
 
 		if (!Items || Items.length === 0) {
+			console.log(`⚠️ [DYNAMODB] Nenhum item retornado da query para thread ${threadId}`);
 			return [];
 		}
 

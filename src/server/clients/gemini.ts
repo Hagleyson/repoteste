@@ -5,6 +5,11 @@ import {
 	dynamodbGetMessages,
 	dynamodbDeleteThreadMessages,
 } from "./dynamodb";
+import {
+	initializePrompts,
+	listPrompts,
+	getPromptContentForGemini,
+} from "./prompts";
 
 // Cliente Gemini - inicializado apenas quando necessário
 let genAI: GoogleGenerativeAI | null = null;
@@ -134,9 +139,6 @@ async function initializeAssistants(): Promise<void> {
 		console.log(
 			`🔑 [GEMINI] GEMINI_API_KEY existe: ${!!process.env.GEMINI_API_KEY}`
 		);
-		console.log(
-			`🔑 [GEMINI] GEMINI_MODEL_NAMES existe: ${!!process.env.GEMINI_MODEL_NAMES}`
-		);
 
 		if (!process.env.GEMINI_API_KEY) {
 			throw new Error("GEMINI_API_KEY não configurada!");
@@ -148,17 +150,14 @@ async function initializeAssistants(): Promise<void> {
 			throw new Error("GEMINI_API_KEY parece ser inválida (muito curta)");
 		}
 
-		const modelNames = getModelNamesFromEnv();
-		console.log(`📋 [GEMINI] Modelos encontrados no env:`, modelNames);
-
-		if (modelNames.length === 0) {
-			throw new Error("Nenhum modelo Gemini configurado!");
-		}
-
 		// Testa se o cliente Gemini pode ser criado
 		console.log(`🧪 [GEMINI] Testando criação do cliente Gemini...`);
 		new GoogleGenerativeAI(apiKey);
 		console.log(`✅ [GEMINI] Cliente Gemini testado com sucesso`);
+
+		// Inicializa os prompts V2
+		console.log(`🔧 [GEMINI] Inicializando prompts V2...`);
+		await initializePrompts();
 
 		// Limpa o cache anterior se existir
 		Object.keys(assistantCache).forEach(
@@ -168,34 +167,40 @@ async function initializeAssistants(): Promise<void> {
 			(key) => delete internalIdToPublicMap[key]
 		);
 
-		await Promise.all(
-			modelNames.map(async (modelName, index) => {
-				const publicId = (index + 1).toString();
-				try {
-					console.log(
-						`🔧 [GEMINI] Inicializando modelo ${modelName} com ID público ${publicId}`
-					);
+		// Obtém os prompts V2 disponíveis
+		const prompts = await listPrompts();
+		console.log(`📋 [GEMINI] Prompts V2 encontrados:`, prompts.length);
 
-					// Para Gemini, usamos os nomes dos modelos como identificadores
-					assistantCache[publicId] = {
-						internalId: modelName,
-						id: publicId,
-						name: getModelDisplayName(modelName),
-					};
+		if (prompts.length === 0) {
+			throw new Error("Nenhum prompt V2 configurado!");
+		}
 
-					internalIdToPublicMap[modelName] = publicId;
-					console.log(
-						`✅ [GEMINI] Modelo ${modelName} inicializado com sucesso`
-					);
-				} catch (error) {
-					console.error(
-						`❌ [GEMINI] Falha ao inicializar modelo ${modelName}:`,
-						error
-					);
-					throw error; // Re-throw para interromper a inicialização
-				}
-			})
-		);
+		// Cria os assistentes baseados nos prompts V2
+		for (const prompt of prompts) {
+			try {
+				console.log(
+					`🔧 [GEMINI] Inicializando prompt ${prompt.name} com ID ${prompt.id}`
+				);
+
+				// Usa o ID do prompt como identificador público e interno
+				assistantCache[prompt.id] = {
+					internalId: prompt.id,
+					id: prompt.id,
+					name: prompt.name,
+				};
+
+				internalIdToPublicMap[prompt.id] = prompt.id;
+				console.log(
+					`✅ [GEMINI] Prompt ${prompt.name} inicializado com sucesso`
+				);
+			} catch (error) {
+				console.error(
+					`❌ [GEMINI] Falha ao inicializar prompt ${prompt.name}:`,
+					error
+				);
+				throw error; // Re-throw para interromper a inicialização
+			}
+		}
 
 		assistantsInitialized = true;
 		console.log(
@@ -216,94 +221,6 @@ async function initializeAssistants(): Promise<void> {
 		);
 
 		throw error; // Re-throw para que a action possa capturar
-	}
-}
-
-function getModelNamesFromEnv(): string[] {
-	try {
-		const rawModels =
-			process.env.GEMINI_MODEL_NAMES || "gemini-1.5-flash;gemini-1.5-pro";
-		console.log(
-			`🔍 [GEMINI] getModelNamesFromEnv: rawModels = "${rawModels}"`
-		);
-
-		const models = rawModels
-			.split(";")
-			.filter(Boolean)
-			.map((model) => model.trim())
-			.filter((model) => model.length > 0);
-
-		console.log(
-			`📋 [GEMINI] getModelNamesFromEnv: modelos processados =`,
-			models
-		);
-
-		if (models.length === 0) {
-			console.warn(
-				`⚠️ [GEMINI] Nenhum modelo válido encontrado, usando padrão`
-			);
-			return ["gemini-1.5-flash"];
-		}
-
-		return models;
-	} catch (error) {
-		console.error(`❌ [GEMINI] Erro ao processar modelos do env:`, error);
-		console.warn(`⚠️ [GEMINI] Usando modelo padrão como fallback`);
-		return ["gemini-1.5-flash"];
-	}
-}
-
-function getModelDisplayName(modelName: string): string {
-	try {
-		if (!modelName || typeof modelName !== "string") {
-			console.warn(
-				`⚠️ [GEMINI] getModelDisplayName: modelName inválido:`,
-				modelName
-			);
-			return "Modelo Desconhecido";
-		}
-
-		const modelNames: Record<string, string> = {
-			"gemini-1.5-flash": "Gemini Flash",
-			"gemini-1.5-pro": "Gemini Pro",
-			"gemini-1.0-pro": "Gemini 1.0 Pro",
-		};
-
-		const displayName = modelNames[modelName] || `Modelo ${modelName}`;
-		console.log(
-			`🏷️ [GEMINI] getModelDisplayName: ${modelName} -> ${displayName}`
-		);
-		return displayName;
-	} catch (error) {
-		console.error(`❌ [GEMINI] Erro em getModelDisplayName:`, error);
-		return `Modelo ${modelName || "Desconhecido"}`;
-	}
-}
-
-function getDefaultAssistantIndex(): number {
-	try {
-		const rawIndex = process.env.GEMINI_DEFAULT_MODEL_IDX || "1";
-		console.log(
-			`🔍 [GEMINI] getDefaultAssistantIndex: rawIndex = "${rawIndex}"`
-		);
-
-		const defaultIndex = parseInt(rawIndex, 10);
-
-		if (isNaN(defaultIndex) || defaultIndex < 1) {
-			console.warn(
-				`⚠️ [GEMINI] Índice padrão inválido: ${rawIndex}, usando 1`
-			);
-			return 1;
-		}
-
-		console.log(
-			`✅ [GEMINI] getDefaultAssistantIndex: índice padrão = ${defaultIndex}`
-		);
-		return defaultIndex;
-	} catch (error) {
-		console.error(`❌ [GEMINI] Erro em getDefaultAssistantIndex:`, error);
-		console.warn(`⚠️ [GEMINI] Usando índice padrão 1 como fallback`);
-		return 1;
 	}
 }
 
@@ -341,9 +258,13 @@ async function syncMessagesFromDynamoDB(threadId: string): Promise<void> {
 		return;
 	}
 
-	// Evitar sincronizações muito frequentes (mínimo 5 segundos entre sincronizações)
+	// Se o store local está vazio, sempre sincronizar (ignorar proteção de tempo)
 	const now = Date.now();
+	const shouldForceSync =
+		!messageStore[threadId] || messageStore[threadId].length === 0;
+
 	if (
+		!shouldForceSync &&
 		syncStatus[threadId]?.lastSync &&
 		now - syncStatus[threadId].lastSync < 5000
 	) {
@@ -360,6 +281,9 @@ async function syncMessagesFromDynamoDB(threadId: string): Promise<void> {
 		);
 
 		const dynamoMessages = await dynamodbGetMessages(threadId);
+		console.log(
+			`📊 [GEMINI] Mensagens retornadas do DynamoDB: ${dynamoMessages.length}`
+		);
 
 		if (dynamoMessages.length > 0) {
 			// Converter mensagens do DynamoDB para o formato local
@@ -385,6 +309,10 @@ async function syncMessagesFromDynamoDB(threadId: string): Promise<void> {
 			console.log(
 				`✅ [GEMINI] ${localMessages.length} mensagens sincronizadas do DynamoDB para thread ${threadId}`
 			);
+		} else {
+			console.log(
+				`⚠️ [GEMINI] Nenhuma mensagem encontrada no DynamoDB para thread ${threadId}`
+			);
 		}
 	} catch (error) {
 		console.error(
@@ -404,12 +332,19 @@ export async function openAiGetMessages(
 		`📨 [GEMINI] openAiGetMessages chamada para thread: ${threadId}`
 	);
 
-	// Só sincronizar se não houver mensagens no store local
+	// Sempre sincronizar se não houver mensagens no store local
 	if (!messageStore[threadId] || messageStore[threadId].length === 0) {
 		console.log(
-			`🔄 [GEMINI] Store local vazio, sincronizando com DynamoDB...`
+			`🔄 [GEMINI] Store local vazio, forçando sincronização com DynamoDB...`
 		);
 		await syncMessagesFromDynamoDB(threadId);
+
+		// Verificar novamente após sincronização
+		if (!messageStore[threadId] || messageStore[threadId].length === 0) {
+			console.log(
+				`⚠️ [GEMINI] Store local ainda vazio após sincronização para thread ${threadId}`
+			);
+		}
 	}
 
 	const messages = messageStore[threadId] || [];
@@ -454,6 +389,11 @@ export async function openAiAddUserMessageToThread(
 	}
 
 	messageStore[threadId].push(userMessage);
+	console.log(
+		`✅ [GEMINI] Mensagem do usuário adicionada ao store local:`,
+		messageStore[threadId].length,
+		`mensagens no thread ${threadId}`
+	);
 
 	// Salvar no DynamoDB
 	try {
@@ -650,6 +590,13 @@ export async function openAiProcessAssistantResponse(
 			`📨 [GEMINI] Mensagens encontradas no thread:`,
 			messages.length
 		);
+		console.log(
+			`🔍 [GEMINI] Detalhes das mensagens:`,
+			messages.map((m) => ({
+				role: m.role,
+				content: m.content.substring(0, 50) + "...",
+			}))
+		);
 
 		// Filtra apenas mensagens de usuário para enviar ao Gemini
 		const userMessages = messages.filter((msg) => msg.role === "user");
@@ -662,6 +609,7 @@ export async function openAiProcessAssistantResponse(
 		}
 
 		// Converte para o formato esperado pelo Gemini
+		// NOTA: O prompt do sistema será adicionado na função generateGeminiResponse
 		const geminiMessages = userMessages.map((msg) => ({
 			role: "user",
 			content: msg.content,
@@ -710,11 +658,14 @@ export async function openAiProcessAssistantResponse(
 
 		// Gera a resposta usando o Gemini com retry
 		console.log(`🔄 [GEMINI] Chamando generateGeminiResponse com retry...`);
+		console.log(
+			`🔍 [GEMINI] Parâmetros: modelNameOrId=${assistant.id}, assistantId=${assistantId}`
+		);
 		await generateGeminiResponseWithRetry(
-			assistant.id, // Usa o ID público, não o internalId
+			assistant.id, // Usa o ID público como modelNameOrId
 			geminiMessages,
 			threadId,
-			assistantId
+			assistant.id // Usa o ID público como assistantId para garantir consistência
 		);
 
 		// Marca o run como completado
@@ -914,8 +865,8 @@ export async function getDefaultAssistant(): Promise<
 > {
 	await initializeAssistants();
 
-	const defaultIndex = getDefaultAssistantIndex();
-	const publicId = defaultIndex.toString();
+	// Sempre retorna o primeiro prompt V2 como padrão
+	const publicId = "1";
 
 	if (!assistantCache[publicId]) {
 		const firstAssistantId = Object.keys(assistantCache)[0];
@@ -1005,13 +956,13 @@ export async function generateGeminiResponse(
 		throw new Error("messages deve ser um array não vazio");
 	}
 
-	// Determina se é um ID público ou nome de modelo
-	let actualModelName: string;
+	// Determina se é um ID público (prompt V2)
+	const actualModelName: string = "gemini-1.5-flash"; // Modelo padrão
 	let actualAssistantId: string | undefined = assistantId;
 
 	// Verifica se é um ID público (número)
 	if (/^\d+$/.test(modelNameOrId)) {
-		// É um ID público, busca o modelo correspondente
+		// É um ID público, busca o prompt correspondente
 		await initializeAssistants();
 		const assistant = assistantCache[modelNameOrId];
 		if (!assistant) {
@@ -1019,10 +970,9 @@ export async function generateGeminiResponse(
 				`Assistente com ID ${modelNameOrId} não encontrado no cache`
 			);
 		}
-		actualModelName = assistant.internalId;
 		actualAssistantId = modelNameOrId; // Usa o ID público como assistantId
 		console.log(
-			`🔍 [GEMINI] ID público ${modelNameOrId} mapeado para modelo ${actualModelName}`
+			`🔍 [GEMINI] ID público ${modelNameOrId} mapeado para prompt V2`
 		);
 	} else {
 		// É um nome de modelo, verifica se existe
@@ -1031,7 +981,6 @@ export async function generateGeminiResponse(
 		if (!publicId) {
 			throw new Error(`Modelo ${modelNameOrId} não encontrado no cache`);
 		}
-		actualModelName = modelNameOrId;
 		actualAssistantId = actualAssistantId || publicId; // Usa o ID público se não foi fornecido
 		console.log(
 			`🔍 [GEMINI] Modelo ${modelNameOrId} mapeado para ID público ${publicId}`
@@ -1049,12 +998,61 @@ export async function generateGeminiResponse(
 		});
 		console.log(`✅ [GEMINI] Modelo obtido: ${actualModelName}`);
 
+		// Se temos um assistantId, adiciona o prompt V2 como contexto
+		let systemPrompt = "";
+		console.log(
+			`🔍 [GEMINI] Verificando assistantId: ${actualAssistantId}`
+		);
+		if (actualAssistantId) {
+			try {
+				console.log(
+					`📋 [GEMINI] Tentando carregar prompt V2 para assistente ${actualAssistantId}...`
+				);
+				systemPrompt =
+					await getPromptContentForGemini(actualAssistantId);
+				console.log(
+					`📋 [GEMINI] Prompt V2 carregado com sucesso para assistente ${actualAssistantId}`
+				);
+				console.log(
+					`📏 [GEMINI] Tamanho do prompt: ${systemPrompt.length} caracteres`
+				);
+			} catch (error) {
+				console.warn(`⚠️ [GEMINI] Erro ao carregar prompt V2:`, error);
+				console.warn(
+					`⚠️ [GEMINI] Stack trace:`,
+					error instanceof Error ? error.stack : "N/A"
+				);
+			}
+		} else {
+			console.log(
+				`⚠️ [GEMINI] Nenhum assistantId fornecido, não carregando prompt V2`
+			);
+		}
+
 		// Converte as mensagens para o formato do Gemini
 		console.log(`📝 [GEMINI] Convertendo mensagens para formato Gemini...`);
-		const geminiMessages = messages.map((msg) => ({
-			role: msg.role === "user" ? "user" : "model",
-			parts: [{ text: msg.content }],
-		}));
+
+		// Cria array de mensagens incluindo o prompt do sistema se disponível
+		const geminiMessages: Array<{
+			role: string;
+			parts: Array<{ text: string }>;
+		}> = [
+			// Adiciona o prompt do sistema como primeira mensagem se disponível
+			...(systemPrompt
+				? [
+						{
+							role: "user",
+							parts: [{ text: systemPrompt }],
+						},
+					]
+				: []),
+			// Adiciona as mensagens da conversa
+			...messages.map((msg) => ({
+				role: msg.role === "user" ? "user" : "model",
+				parts: [{ text: msg.content }],
+			})),
+		];
+
 		console.log(
 			`📝 [GEMINI] Mensagens convertidas para formato Gemini:`,
 			geminiMessages.length
@@ -1225,21 +1223,6 @@ export async function getPublicIdByModelName(
 		`✅ [GEMINI] Modelo ${modelName} mapeado para publicId: ${publicId}`
 	);
 	return publicId;
-}
-
-// Função para listar todos os modelos disponíveis
-export async function listAvailableModels(): Promise<
-	Array<{ publicId: string; modelName: string; displayName: string }>
-> {
-	await initializeAssistants();
-
-	return Object.entries(internalIdToPublicMap).map(
-		([modelName, publicId]) => ({
-			publicId,
-			modelName,
-			displayName: getModelDisplayName(modelName),
-		})
-	);
 }
 
 // Função para debug do cache

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -21,16 +20,19 @@ export function AssistantItem({ id, name }: AssistantItemProps) {
 				isSelected ? "bg-blue-400/20" : "hover:bg-gray-400/5"
 			}`}
 		>
-			<Image
-				alt="Logo"
-				width={50}
-				height={50}
-				src="/Logos/Logo.png"
-				className="size-14 bg-gray-900 rounded-md border-2 border-gray-200/10"
-			/>
-			<span className="text-base truncate font-bold" title={name}>
-				{name}
-			</span>
+			<div className="size-14 bg-gradient-to-br from-purple-600 to-blue-600 rounded-md border-2 border-gray-200/10 flex items-center justify-center">
+				<span className="text-white text-2xl font-bold">
+					{id === "1" ? "📝" : "💡"}
+				</span>
+			</div>
+			<div className="flex flex-col">
+				<span className="text-base truncate font-bold" title={name}>
+					{name}
+				</span>
+				<span className="text-xs text-gray-300 truncate">
+					{id === "1" ? "Criação de Conteúdo" : "Iluminação Premium"}
+				</span>
+			</div>
 		</Link>
 	);
 }

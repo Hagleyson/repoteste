@@ -55,7 +55,7 @@ export async function redirectToCheckoutSessionUrl(planId: string) {
 	const internalHeaders = await headers();
 	const userEmail =
 		getAuthenticatedUserDataFromHeaders(internalHeaders).email;
-	const url = await createKiwifyCheckoutUrl(userEmail);
+	const url = await createKiwifyCheckoutUrl();
 	redirect(url);
 }
 
